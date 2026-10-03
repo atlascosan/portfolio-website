@@ -1,0 +1,39 @@
+@font-face{font-family:"Pixelated MS Sans Serif";src:url('/assets/fonts/ms-sans-serif.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Pixelated MS Sans Serif";src:url('/assets/fonts/ms-sans-serif-bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{--legacy-font:"Pixelated MS Sans Serif","MS Sans Serif",Tahoma,sans-serif;font-family:var(--legacy-font);font-size:11px}
+body,button,input,textarea,.minesweeper-app,.minesweeper-app button{font-family:var(--legacy-font)}
+.titlebar h2{font-size:11px;text-shadow:1px 1px #003691}
+.desktop-icon>span{font-size:11px;line-height:1.5}
+.folder-heading h1,.project-detail>h1,.control-panel h1{font-size:22px;letter-spacing:0;line-height:1.4}
+.welcome-letter{font-size:11px;line-height:1.8}
+.welcome-letter h1{font-size:22px;letter-spacing:0;line-height:1.4}
+.welcome-letter p{line-height:1.85}
+.welcome-letter strong,.mail-signature strong{font-weight:700}
+.mail-signature strong{font-size:11px}
+.msn-profile h1{font-size:16px;line-height:1.4}
+.msn-top{padding-top:7px;padding-bottom:7px}
+.msn-profile{padding-top:10px;padding-bottom:10px}
+.msn-wordmark>span{font-family:var(--legacy-font);font-size:20px;letter-spacing:0}
+.msn-wordmark strong{font-size:11px;line-height:1.4;margin-top:0}
+.msn-delivery-note{display:flex;align-items:flex-start;gap:7px;padding:8px 13px 0;margin:0;font-size:11px;line-height:1.7;color:#526b8b;flex-shrink:0}
+.msn-form{display:flex;flex-direction:column;flex:1 0 auto;min-height:190px;gap:3px;padding-top:12px}
+.msn-identity{flex-shrink:0}
+.msn-message-label{flex:1 0 auto;min-height:85px}
+.msn-form textarea{flex:1 0 70px;height:70px;min-height:70px;max-height:none;resize:none;font-size:11px;line-height:1.8;padding:9px}
+.msn-form input{font-size:11px}
+.msn-send-row{flex-shrink:0;padding-top:4px}
+.msn-sent-history{margin:9px 12px 0;padding:8px 0;max-height:140px;overflow:auto;border-bottom:1px solid #bed0e6;flex-shrink:0}
+.msn-sent-history h2{font-size:11px;color:#486b95;margin:0 0 8px}
+.msn-sent-message{margin:0 0 9px;font-size:11px}
+.msn-sent-message p{line-height:1.7;margin:4px 0}
+.msn-app{min-height:0}
+.organization-logo-dark{background:#183046;border-color:#183046}
+.portfolio-entry{grid-template-columns:110px 1fr}
+.organization-logo{width:110px;height:70px}
+.organization-logo img:not(.xp-icon){max-width:92px;max-height:50px}
+.start-menu>header strong{font-size:16px;line-height:1.5}
+.start-button{font-family:var(--legacy-font);font-size:22px;letter-spacing:0}
+.desktop-signature strong{font-size:11px;line-height:1.6;font-weight:700}
+.terminal{font-family:"Lucida Console",Consolas,monospace}
+.reduce-motion *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(max-width:639px){.desktop-icon>span{font-size:11px}.folder-heading h1,.project-detail>h1,.control-panel h1,.welcome-letter h1{font-size:22px}.msn-profile h1{font-size:14px}.desktop-signature span{font-size:10px}.portfolio-entry{grid-template-columns:83px 1fr}.organization-logo{width:83px;height:63px;padding:6px}.organization-logo img:not(.xp-icon){max-width:69px;max-height:45px}}

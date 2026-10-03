@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import { chordCell, createGame, remainingMines, revealCell, toggleFlag } from '../lib/minesweeper'
+import './minesweeper.css'
+
+function MineIcon() {
+  return <svg className="ms-mine" viewBox="0 0 20 20" aria-hidden="true"><path d="M9 0h2v4l2 1 3-3 2 2-3 3 1 2h4v2h-4l-1 2 3 3-2 2-3-3-2 1v4H9v-4l-2-1-3 3-2-2 3-3-1-2H0V9h4l1-2-3-3 2-2 3 3 2-1z" fill="currentColor"/><circle cx="10" cy="10" r="5" fill="currentColor"/><path d="M7 6h3v3H7z" fill="#fff"/></svg>
+}
+
+function FlagIcon() {
+  return <svg className="ms-flag" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 16h10M7 14h6" stroke="#171717" strokeWidth="2"/><path d="M9 2 3 6l6 3z" fill="#f20a0a"/></svg>
+}
+
+function digitalNumber(value: number) {
+  return value < 0 ? `-${String(Math.min(99, Math.abs(value))).padStart(2, '0')}` : String(Math.min(999, value)).padStart(3, '0')
+}
+
+const digitSegments: Record<string, string> = {
+  '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
+  '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g',
+}
+const segmentShapes: Record<string, string> = {
+  a: '3,0 11,0 13,2 11,4 3,4 1,2',
+  b: '12,3 14,5 14,9 12,11 10,9 10,5',
+  c: '12,13 14,15 14,19 12,21 10,19 10,15',
+  d: '3,20 11,20 13,22 11,24 3,24 1,22',
+  e: '2,13 4,15 4,19 2,21 0,19 0,15',
+  f: '2,3 4,5 4,9 2,11 0,9 0,5',
+  g: '3,10 11,10 13,12 11,14 3,14 1,12',
+}
+
+function DigitalCounter({ value, label }: { value: number; label: string }) {
+  return <output className="ms-digits" aria-label={label}>{[...digitalNumber(value)].map((digit, index) => <svg key={index} viewBox="0 0 14 24" aria-hidden="true">{Object.entries(segmentShapes).map(([segment, points]) => <polygon key={segment} points={points} fill={digitSegments[digit].includes(segment) ? '#ff2515' : '#3e0e08'} />)}</svg>)}</output>
+}
+
+export default function Minesweeper() {
+  const [game, setGame] = useState(createGame)
+  const [flagMode, setFlagMode] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const [pressed, setPressed] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
+  const startedAt = useRef<number | null>(null)
+  const cellButtons = useRef<Array<HTMLButtonElement | null>>([])
+
+  useEffect(() => {
+    if (game.status === 'ready') return
+    if (startedAt.current === null) startedAt.current = Date.now()
+    const updateTime = () => setElapsed(Math.min(999, Math.floor((Date.now() - startedAt.current!) / 1000)))
+    updateTime()
+    if (game.status !== 'playing') return
+    const timer = window.setInterval(updateTime, 1000)
+    return () => window.clearInterval(timer)
+  }, [game.status])
+
+  const restart = () => {
+    startedAt.current = null
+    setElapsed(0)
+    setPressed(false)
+    setGame(createGame())
+  }
+
+  const activateCell = (index: number) => {
+    setGame((current) => {
+      if (flagMode) return toggleFlag(current, index)
+      return current.cells[index].revealed ? chordCell(current, index) : revealCell(current, index)
+    })
+  }
+
+  const onCellKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const row = Math.floor(index / game.columns)
+    const column = index % game.columns
+    const moves: Record<string, number> = {
+      ArrowUp: Math.max(0, row - 1) * game.columns + column,
+      ArrowDown: Math.min(game.rows - 1, row + 1) * game.columns + column,
+      ArrowLeft: row * game.columns + Math.max(0, column - 1),
+      ArrowRight: row * game.columns + Math.min(game.columns - 1, column + 1),
+      Home: row * game.columns,
+      End: row * game.columns + game.columns - 1,
+    }
+    if (event.key in moves) {
+      event.preventDefault()
+      cellButtons.current[moves[event.key]]?.focus()
+    } else if (event.key.toLowerCase() === 'f') {
+      event.preventDefault()
+      setGame((current) => toggleFlag(current, index))
+    }
+  }
+
+  const statusText = game.status === 'won' ? `You won in ${elapsed} seconds! All mines found.`
+    : game.status === 'lost' ? 'A mine! Game over. Press the face to try again.'
+      : game.status === 'ready' ? 'Beginner · 9 × 9 · 10 mines. Your first click is safe.'
+        : flagMode ? 'Flag mode on. Select a hidden square to place or remove a flag.'
+          : 'Find the safe squares. Flag mines around a number, then select it to reveal more.'
+  const face = game.status === 'won' ? '😎' : game.status === 'lost' ? '😵' : pressed ? '😮' : '🙂'
+
+  return (
+    <div className="minesweeper-app">
+      <div className="ms-menu"><button type="button" onClick={restart} title="Start a new game">Game</button><button type="button" aria-expanded={showHelp} onClick={() => setShowHelp((visible) => !visible)}>Help</button><span className="ms-level">Beginner</span></div>
+      <div className="ms-body">
+        <div className="ms-game">
+          <div className="ms-scorebar">
+            <DigitalCounter value={remainingMines(game)} label={`${remainingMines(game)} mines remaining`} />
+            <button className="ms-face" type="button" onClick={restart} aria-label="Start a new Minesweeper game">{face}</button>
+            <DigitalCounter value={elapsed} label={`${elapsed} seconds elapsed`} />
+          </div>
+          <div className="ms-grid" role="group" aria-label="Minesweeper board, 9 rows and 9 columns" onPointerLeave={() => setPressed(false)}>
+            {game.cells.map((cell, index) => {
+              const showMine = cell.mine && (cell.revealed || game.status === 'lost')
+              const incorrectFlag = game.status === 'lost' && cell.flagged && !cell.mine
+              const stateLabel = incorrectFlag ? 'Incorrect flag' : showMine ? 'Mine' : cell.flagged ? 'Flagged' : cell.revealed ? cell.adjacent ? `${cell.adjacent} adjacent mines` : 'Empty' : 'Hidden'
+              return <button
+                key={index}
+                ref={(element) => { cellButtons.current[index] = element }}
+                type="button"
+                className={`ms-cell ${cell.revealed || showMine ? 'ms-open' : ''} ${index === game.detonatedIndex ? 'ms-detonated' : ''} ms-number-${cell.adjacent}`}
+                aria-label={`Row ${Math.floor(index / game.columns) + 1}, column ${index % game.columns + 1}: ${stateLabel}`}
+                aria-disabled={game.status === 'won' || game.status === 'lost'}
+                onClick={() => activateCell(index)}
+                onContextMenu={(event) => { event.preventDefault(); setGame((current) => toggleFlag(current, index)) }}
+                onKeyDown={(event) => onCellKeyDown(event, index)}
+                onPointerDown={() => { if (game.status !== 'won' && game.status !== 'lost') setPressed(true) }}
+                onPointerUp={() => setPressed(false)}
+                onPointerCancel={() => setPressed(false)}
+                onBlur={() => setPressed(false)}
+              >
+                {incorrectFlag ? <span className="ms-wrong"><MineIcon /><span>×</span></span> : cell.flagged ? <FlagIcon /> : showMine ? <MineIcon /> : cell.revealed && cell.adjacent > 0 ? cell.adjacent : null}
+              </button>
+            })}
+          </div>
+        </div>
+        <button className={`ms-flag-toggle ${flagMode ? 'ms-flag-active' : ''}`} aria-pressed={flagMode} type="button" onClick={() => setFlagMode((active) => !active)}><FlagIcon /> {flagMode ? 'Flag mode: ON' : 'Flag mode: OFF'}</button>
+        <p className="ms-instructions">Click to reveal · Right-click or press F to flag<br />Use arrow keys to move between squares.</p>
+        {showHelp && <div className="ms-help">Reveal every safe square to win. A number shows how many mines touch that square. Flag suspected mines. When a number has the correct number of flags around it, click the number to reveal its other neighbors. Use Flag mode on a touchscreen.</div>}
+      </div>
+      <div className="ms-status" role="status" aria-live="polite">{statusText}</div>
+    </div>
+  )
+}

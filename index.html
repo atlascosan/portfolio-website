@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#245bd8" />
+    <meta name="description" content="Atlas Deha Coşan — backend and AI engineering portfolio. Explore Orbeatz, electric vehicle routing, YouTube analytics, and an AI DBA agent on an interactive Windows XP desktop." />
+    <meta property="og:title" content="Atlas Deha Coşan | My Desktop" />
+    <meta property="og:description" content="Backend systems, practical AI, and a little Windows XP nostalgia. Open a folder and explore my work." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://atlascosan.com" />
+    <link rel="canonical" href="https://atlascosan.com" />
+    <link rel="icon" type="image/png" href="/assets/icons/computer.png" />
+    <title>Atlas Deha Coşan | My Desktop</title>
+    <link rel="preload" as="image" href="/assets/icons/xp-flag.png" />
+    <!-- Critical splash styling renders before the application bundle arrives. -->
+    <style>
+      .xp-starting,.xp-starting body{margin:0;background:#102867}
+      .xp-starting #root{visibility:hidden}
+      #xp-splash{display:none}
+      .xp-starting #xp-splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:white;background:radial-gradient(ellipse at 97% 4%,#d3dff9 0%,#a4baeb 16%,#557bd1 39%,#233f8d 64%,#0a1d55 100%);font-family:Arial,Tahoma,sans-serif;isolation:isolate}
+      .xp-splash-center{display:flex;flex-direction:column;align-items:center;transform:translateY(-14px)}
+      .xp-splash-brand{width:192px;text-align:left;text-shadow:0 1px 2px #18306c44}
+      .xp-splash-logo{display:block;width:98px;height:87px;object-fit:contain;margin:0 9px -3px auto;filter:drop-shadow(1px 3px 2px #19367755)}
+      .xp-splash-name{font-size:11px;line-height:1.15;margin:0 0 1px}
+      .xp-splash-title{font-size:53px;font-weight:600;line-height:.95;letter-spacing:-2.5px;margin:0;white-space:nowrap}
+      .xp-splash-title span{display:inline-block;vertical-align:top;color:#ee7e30;font-size:29px;font-weight:500;letter-spacing:-1.4px;line-height:1;margin:0 0 0 4px}
+      .xp-splash-edition{font-size:19px;line-height:1.1;letter-spacing:-.6px;margin:1px 0 0 2px}
+      .xp-splash-progress{position:relative;display:flex;gap:1px;width:145px;height:9px;border:2px solid #080e21;padding:1px;background:#182752;box-sizing:border-box;margin-top:68px;box-shadow:0 1px 2px #05163e88;overflow:hidden}
+      .xp-splash-progress span{flex:1;background:linear-gradient(#efa750,#bd6424)}
+      .xp-splash-progress span:nth-child(2){background:linear-gradient(#bbe273,#71a137)}
+      .xp-splash-progress span:nth-child(3){background:linear-gradient(#95b8ec,#4975b6)}
+      .xp-splash-progress span:nth-child(4){background:linear-gradient(#f9e16c,#c4a330)}
+      .xp-splash-progress:after{content:"";position:absolute;inset:-1px auto -1px 0;width:40px;background:linear-gradient(90deg,transparent,#ffffff88,transparent);transform:translateX(-42px);animation:atlas-splash-glint 1s linear infinite}
+      .xp-splash-footer{position:absolute;bottom:24px;left:12px;right:12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+      .xp-splash-footer strong{font-size:14px;font-weight:bold;font-style:italic;letter-spacing:-.3px}
+      .xp-splash-footer small{font-size:9px;line-height:1.5;color:#c4d2ed}
+      .xp-splash-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+      .xp-splash-reduced-motion .xp-splash-progress:after{animation:none}
+      @keyframes atlas-splash-glint{to{transform:translateX(146px)}}
+      @media(max-height:430px){.xp-splash-center{transform:translateY(-18px)}.xp-splash-logo{width:78px;height:69px}.xp-splash-title{font-size:43px}.xp-splash-title span{font-size:24px}.xp-splash-brand{width:163px}.xp-splash-edition{font-size:16px}.xp-splash-progress{margin-top:36px}.xp-splash-footer{bottom:12px}}
+      @media(prefers-reduced-motion:reduce){.xp-splash-progress:after{animation:none}}
+    </style>
+    <script>
+      document.documentElement.classList.add('xp-starting');
+      performance.mark('atlas-splash-start');
+    </script>
+  </head>
+  <body>
+    <div id="xp-splash" role="status" aria-label="Starting Atlas xp">
+      <div class="xp-splash-center" aria-hidden="true">
+        <div class="xp-splash-brand">
+          <img class="xp-splash-logo" src="/assets/icons/xp-flag.png" width="98" height="87" alt="" fetchpriority="high" />
+          <p class="xp-splash-name">Atlas Deha Coşan</p>
+          <h1 class="xp-splash-title">Atlas<span>xp</span></h1>
+          <p class="xp-splash-edition">Portfolio Edition</p>
+        </div>
+        <div class="xp-splash-progress"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <span class="xp-splash-status">Starting Atlas xp…</span>
+      <div class="xp-splash-footer" aria-hidden="true"><strong>Atlas</strong><small>Backend engineering &amp; AI · Istanbul, Türkiye</small></div>
+    </div>
+    <div id="root">
+      <main>
+        <h1>Atlas Deha Coşan</h1>
+        <p>Computer Science &amp; Engineering student focused on backend systems and AI. Istanbul, Türkiye.</p>
+        <p>Seeking full-time AI and backend roles or long-term internships.</p>
+        <h2>Selected projects</h2>
+        <ul><li>Orbeatz — music release workflow SaaS for 50+ producers.</li><li>EV Routing with Charging While Driving — MILP, Gurobi, and ALNS.</li><li>YouTube Algorithm Performance Analysis — APIs, time tracking, and statistical analysis.</li><li>TEB AI DBA Agent — explainable Oracle database remediation with human approval.</li></ul>
+        <p><a href="/assets/atlas-deha-cosan-cv.pdf">Download my CV</a> · <a href="https://github.com/atlascosan">GitHub</a> · <a href="https://www.linkedin.com/in/atlas-cosan-172010260/">LinkedIn</a> · <a href="mailto:cosanatlas@gmail.com">Email</a></p>
+      </main>
+    </div>
+    <noscript><style>html,body,#root{height:auto;overflow:auto}body{background:#ece9d8;color:#222}#root{padding:24px;box-sizing:border-box;max-width:800px;margin:auto}noscript>p{padding:0 24px}</style><p>The interactive desktop needs JavaScript. You can still read the summary and use the CV and contact links above.</p></noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

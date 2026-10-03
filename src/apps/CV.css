@@ -1,0 +1,24 @@
+.cv-reader-toolbar{display:flex;align-items:center;gap:7px;padding:5px 10px;background:var(--xp-beige);border-bottom:1px solid #b9b7ab;font-size:11px;flex-shrink:0}
+.cv-reader-toolbar>.xp-button{min-width:28px;padding:3px 8px}
+.cv-reader-toolbar>span:not(.cv-page-count){min-width:35px;text-align:center}
+.cv-page-count{margin-left:auto;color:#716e62}
+.cv-pages{flex:1;min-height:0;overflow:auto;padding:16px;background:#858585;scrollbar-gutter:stable}
+.cv-pages:focus-visible{outline:2px solid #f1bb35;outline-offset:-2px}
+.cv-page-section{width:max-content;min-width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:16px}
+.cv-page-section:last-child{margin-bottom:0}
+.cv-page{position:relative;background:white;box-shadow:1px 2px 5px #0006;min-height:100px;color:#222}
+.cv-page canvas{display:block}
+.cv-document-link{position:absolute;z-index:2;cursor:pointer}
+.cv-document-link:hover,.cv-document-link:focus-visible{background:#3399ff22;outline:1px solid #2168b5}
+.cv-page-caption{color:#fff;font-size:11px}
+.cv-page-notice{position:absolute;top:12px;left:12px;right:12px;background:#ffffe1;border:1px solid #9b9678;padding:12px;font-size:11px;line-height:1.7}
+.cv-loading{padding:25px 12px;text-align:center;color:#fff;font-size:11px}
+.cv-pages>.cv-fallback{background:white;min-height:260px;height:auto}
+.cv-open-link{flex-shrink:0}
+/* PDF.js text-layer geometry, scoped to the CV (Apache-2.0). */
+.cv-text-layer{position:absolute;inset:0;overflow:clip;line-height:1;text-align:initial;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size));--min-font-size-inv:calc(1 / var(--min-font-size))}
+.cv-text-layer :is(span,br){position:absolute;color:transparent;white-space:pre;cursor:text;transform-origin:0 0}
+.cv-text-layer>:not(.markedContent),.cv-text-layer .markedContent span:not(.markedContent){z-index:1;--font-height:0;font-size:calc(var(--text-scale-factor) * var(--font-height));--scale-x:1;--rotate:0deg;transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))}
+.cv-text-layer .markedContent{display:contents}
+.cv-text-layer ::selection{background:#3399ff66}
+@media(max-width:639px){.cv-toolbar>div{min-width:0}.cv-toolbar>div>strong{line-height:1.6}.cv-toolbar>.xp-button{white-space:nowrap}.cv-reader-toolbar{padding:5px 8px;gap:5px}.cv-reader-toolbar>.xp-button{font-size:11px}}

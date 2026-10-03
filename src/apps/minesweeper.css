@@ -1,0 +1,50 @@
+.minesweeper-app {
+  color: #151515;
+  background: #ece9d8;
+  font: 12px Tahoma, Arial, sans-serif;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.minesweeper-app button { font-family: Tahoma, Arial, sans-serif; cursor: pointer; border-radius: 0; }
+.ms-menu { display: flex; flex-shrink: 0; align-items: center; gap: 18px; padding: 5px 10px; border-bottom: 1px solid #aaa794; }
+.ms-menu button { padding: 1px 3px; background: transparent; border: 0; font-size: 12px; color: #151515; }
+.ms-menu button:hover, .ms-menu button:focus-visible { background: #316ac5; color: #fff; outline: none; }
+.ms-level { margin-left: auto; color: #676352; font-size: 11px; }
+.ms-body { padding: 16px 14px 12px; display: flex; flex-direction: column; align-items: center; flex: 1 0 auto; }
+.ms-game { width: 280px; max-width: 100%; padding: 9px; background: #c0c0c0; border: 3px solid; border-color: #fff #7b7b7b #7b7b7b #fff; box-sizing: border-box; }
+.ms-scorebar { display: flex; justify-content: space-between; align-items: center; padding: 7px 6px; margin-bottom: 9px; border: 2px solid; border-color: #7b7b7b #fff #fff #7b7b7b; }
+.ms-digits { background: #210700; padding: 2px 3px 1px; border: 1px solid; border-color: #808080 #eee #eee #808080; min-width: 57px; height: 34px; display: flex; gap: 2px; box-sizing: border-box; }
+.ms-digits svg { width: 16px; height: 28px; }
+.ms-face { height: 36px; width: 36px; padding: 0; font-size: 25px; line-height: 30px; background: #c0c0c0; border: 3px solid; border-color: #fff #7b7b7b #7b7b7b #fff; display: grid; place-items: center; }
+.ms-face:active { border-color: #7b7b7b #fff #fff #7b7b7b; }
+.ms-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); aspect-ratio: 1; border: 3px solid; border-color: #7b7b7b #fff #fff #7b7b7b; touch-action: manipulation; }
+.ms-cell { display: grid; place-items: center; padding: 0; margin: 0; min-width: 0; min-height: 0; background: #c0c0c0; border: 3px solid; border-color: #fff #7b7b7b #7b7b7b #fff; font: bold 19px/1 'Courier New', monospace !important; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+.ms-cell:not(.ms-open):active { border: 1px solid #7b7b7b; }
+.ms-cell.ms-open { border: 1px solid #7b7b7b; border-width: 1px 0 0 1px; }
+.ms-cell.ms-detonated { background: #ff1a0c; }
+.ms-cell:focus-visible, .ms-face:focus-visible, .ms-flag-toggle:focus-visible { outline: 2px solid #1d48d0; outline-offset: -3px; z-index: 1; }
+.ms-number-1 { color: #0000fc; }
+.ms-number-2 { color: #008000; }
+.ms-number-3 { color: #fa0000; }
+.ms-number-4 { color: #000080; }
+.ms-number-5 { color: #800000; }
+.ms-number-6 { color: #008080; }
+.ms-number-7 { color: #000; }
+.ms-number-8 { color: #777; }
+.ms-mine, .ms-flag { width: 18px; height: 18px; display: block; color: #0a0a0a; }
+.ms-wrong { position: relative; display: grid; place-items: center; }
+.ms-wrong > span { position: absolute; color: red; font-size: 28px; line-height: 1; }
+.ms-flag-toggle { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 10px; min-height: 30px; background: #ece9d8; border: 1px solid #888579; box-shadow: inset 1px 1px #fff; color: #222; font-size: 12px; }
+.ms-flag-toggle.ms-flag-active { background: #d7dce5; box-shadow: inset 1px 1px #888; }
+.ms-instructions { color: #666252; font-size: 11px; line-height: 1.7; text-align: center; margin: 8px 0 0; }
+.ms-help { max-width: 290px; margin-top: 8px; padding: 9px; font-size: 11px; line-height: 1.6; border: 1px solid #b5b09c; background: #fffdeb; }
+.ms-status { padding: 5px 8px; border-top: 1px solid #bbb8a8; font-size: 11px; line-height: 1.5; min-height: 26px; flex-shrink: 0; box-sizing: border-box; }
+
+@media (max-width: 380px) {
+  .ms-body { padding: 10px 8px; }
+  .ms-game { width: 270px; }
+}
