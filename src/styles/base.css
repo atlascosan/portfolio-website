@@ -1,0 +1,319 @@
+/* ---- Reset ------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: #000;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* XP buttons keep the arrow cursor; only links get the hand. */
+button {
+  cursor: default;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+a {
+  color: var(--link);
+}
+
+img {
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+p {
+  line-height: 1.75;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 4px;
+  background: #eef2f8;
+  border: 1px solid #d5deea;
+}
+
+::selection {
+  background: var(--highlight);
+  color: #fff;
+}
+
+/* The dotted focus rectangle, as XP drew it. */
+:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: 2px;
+}
+
+/* ---- Utilities ---------------------------------------------------------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.xp-icon {
+  flex-shrink: 0;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #6b7c99;
+}
+
+/* A green dot that breathes: something here is current. */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--positive);
+  box-shadow: 0 0 0 1px #fff;
+  vertical-align: 0;
+}
+
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--positive);
+  animation: pulse 2.2s ease-out infinite;
+}
+
+@keyframes pulse {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(3); opacity: 0; }
+}
+
+/* ---- Controls ----------------------------------------------------------- */
+
+.xp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 75px;
+  min-height: 23px;
+  padding: 2px 12px 3px;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff, #ecebe5 86%, #d8d0c4);
+  color: #000;
+  font-size: 11px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.xp-button:hover {
+  box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+}
+
+.xp-button.is-default,
+.xp-button:focus-visible {
+  box-shadow: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4;
+}
+
+.xp-button.is-default:hover {
+  box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+}
+
+.xp-button:active:not(:disabled) {
+  background: linear-gradient(180deg, #cdcac3, #e3e3db 8%, #e5e5de 94%, #f2f2f1);
+  box-shadow: none;
+}
+
+.xp-button:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -4px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="search"],
+input:not([type]),
+textarea {
+  border: 1px solid var(--field-border);
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  border: 1px solid #1d5281;
+  background: linear-gradient(135deg, #dcdcd7, #fff);
+  flex-shrink: 0;
+}
+
+input[type="checkbox"]:hover {
+  box-shadow: inset -2px -2px #f8b636, inset 2px 2px #fedf9c;
+}
+
+input[type="checkbox"]:checked {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M2 5.2 4.4 7.6 9 2.6' fill='none' stroke='%2321a121' stroke-width='2'/%3E%3C/svg%3E") center / 11px no-repeat,
+    linear-gradient(135deg, #dcdcd7, #fff);
+}
+
+/* ---- Scroll bars (Luna) ------------------------------------------------- */
+
+.computer * {
+  scrollbar-color: #c1d4fa #f3f1ea;
+}
+
+.computer ::-webkit-scrollbar {
+  width: 17px;
+  height: 17px;
+}
+
+.computer ::-webkit-scrollbar-track {
+  background: linear-gradient(90deg, #f3f1ec, #fefefb 50%, #fefefb);
+  box-shadow: inset 1px 0 #eeede5;
+}
+
+.computer ::-webkit-scrollbar-track:horizontal {
+  background: linear-gradient(180deg, #f3f1ec, #fefefb 50%, #fefefb);
+}
+
+.computer ::-webkit-scrollbar-thumb {
+  border: 1px solid #fff;
+  border-radius: 3px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='8'%3E%3Cpath d='M0 .5h6M0 2.5h6M0 4.5h6M0 6.5h6' stroke='%23eef4fe'/%3E%3Cpath d='M1 1.5h6M1 3.5h6M1 5.5h6M1 7.5h6' stroke='%238cb0f8'/%3E%3C/svg%3E") center / 7px 8px no-repeat,
+    linear-gradient(90deg, #c9d9fd, #bbd0fc 60%, #b0c6f8);
+  box-shadow: inset 0 0 0 1px #b7caf5;
+}
+
+.computer ::-webkit-scrollbar-thumb:horizontal {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='7'%3E%3Cpath d='M.5 0v6M2.5 0v6M4.5 0v6M6.5 0v6' stroke='%23eef4fe'/%3E%3Cpath d='M1.5 1v6M3.5 1v6M5.5 1v6M7.5 1v6' stroke='%238cb0f8'/%3E%3C/svg%3E") center / 8px 7px no-repeat,
+    linear-gradient(180deg, #c9d9fd, #bbd0fc 60%, #b0c6f8);
+}
+
+.computer ::-webkit-scrollbar-thumb:hover {
+  filter: brightness(1.05) saturate(1.2);
+}
+
+.computer ::-webkit-scrollbar-button {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  background-color: #c3d5fd;
+  background-repeat: no-repeat;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px #b7caf5;
+}
+
+.computer ::-webkit-scrollbar-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 5 4.5 1.5 8 5' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.computer ::-webkit-scrollbar-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M1 1 4.5 4.5 8 1' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.computer ::-webkit-scrollbar-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M5 1 1.5 4.5 5 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.computer ::-webkit-scrollbar-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='9'%3E%3Cpath d='M1 1 4.5 4.5 1 8' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Only the two end buttons, never the doubled pair some themes add. */
+.computer ::-webkit-scrollbar-button:vertical:start:increment,
+.computer ::-webkit-scrollbar-button:vertical:end:decrement,
+.computer ::-webkit-scrollbar-button:horizontal:start:increment,
+.computer ::-webkit-scrollbar-button:horizontal:end:decrement {
+  display: none;
+}
+
+.computer ::-webkit-scrollbar-corner {
+  background: var(--face);
+}
+
+/* The Command Prompt keeps the plain grey bars of a console window. */
+.terminal {
+  scrollbar-color: #8a8a8a #1c1c1c;
+}
+
+.terminal::-webkit-scrollbar-track {
+  background: #1c1c1c;
+  box-shadow: none;
+}
+
+.terminal::-webkit-scrollbar-thumb {
+  border-color: #1c1c1c;
+  border-radius: 0;
+  background: #8a8a8a;
+  box-shadow: none;
+}
+
+.terminal::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* ---- Reduced motion ----------------------------------------------------- */
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

@@ -1,0 +1,311 @@
+/*
+ * Two kinds of responsiveness live here.
+ * Container queries adapt a window's content to the size of that window —
+ * windows are resizable, so the viewport says nothing about them.
+ * Media queries adapt the shell itself (icons, taskbar, Start menu) to the screen.
+ */
+
+/* ---- Narrow windows ----------------------------------------------------- */
+
+@container window (max-width: 600px) {
+  .tile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The pipeline turns to run downward. */
+  .pipeline {
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .pipeline li {
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pipeline li + li::before {
+    top: -19px;
+    left: 18px;
+    width: 2px;
+    height: 13px;
+    background: repeating-linear-gradient(180deg, var(--highlight) 0 5px, transparent 5px 9px);
+    animation-name: flow-down;
+  }
+
+  .pipeline li + li::after {
+    top: -8px;
+    left: 15px;
+    border-width: 6px 4px 0;
+    border-color: var(--highlight) transparent transparent;
+  }
+}
+
+@keyframes flow-down {
+  to { background-position: 0 9px; }
+}
+
+@container window (max-width: 520px) {
+  .explorer-main,
+  .mail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .task-pane,
+  .mail-folders,
+  .tool-brand,
+  .menu-bar-flag {
+    display: none;
+  }
+
+  .explorer-content {
+    padding: 16px 15px 20px;
+  }
+
+  .folder-header h1,
+  .case-study > h1,
+  .letter h1 {
+    font-size: 21px;
+  }
+
+  .folder-header > .xp-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .timeline-entry {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .logo-plate {
+    width: 74px;
+    height: 54px;
+    padding: 6px;
+  }
+
+  .logo-plate img:not(.xp-icon) {
+    max-width: 60px;
+    max-height: 40px;
+  }
+
+  .timeline-text {
+    padding-left: 13px;
+  }
+
+  .letter {
+    padding: 15px 16px 12px;
+  }
+
+  .mail-list-head,
+  .mail-list button {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .mail-list-head span:last-child,
+  .mail-list button span:last-child {
+    display: none;
+  }
+
+  .tab-panel {
+    padding: 2px 12px 12px;
+  }
+
+}
+
+@container window (max-width: 380px) {
+  .system-general {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .system-art {
+    display: none;
+  }
+
+  .tool-bar button {
+    padding: 0 5px;
+  }
+
+  .address-bar > span,
+  .status-bar > span + span {
+    display: none;
+  }
+}
+
+/* ---- Short screens ------------------------------------------------------ */
+
+@media (max-height: 560px) and (min-width: 640px) {
+  .desktop-icons {
+    grid-template-rows: repeat(4, 88px);
+  }
+}
+
+@media (max-height: 440px) and (min-width: 640px) {
+  .desktop-icons {
+    grid-template-rows: repeat(3, 86px);
+  }
+
+  .desktop-watermark {
+    display: none;
+  }
+
+  .start-menu > header {
+    height: 46px;
+  }
+
+  .start-avatar {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* ---- Phones ------------------------------------------------------------- */
+
+@media (max-width: 639px) {
+  :root {
+    --taskbar-height: 44px;
+  }
+
+  .desktop-icons {
+    top: 12px;
+    right: 6px;
+    left: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 6px 2px;
+  }
+
+  .desktop-icon {
+    width: 100%;
+    gap: 3px;
+    padding: 2px 0;
+  }
+
+  .desktop-icon-art,
+  .desktop-icon-art .xp-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .desktop-watermark {
+    display: none;
+  }
+
+  /* Larger targets for fingers. */
+  .titlebar {
+    height: 33px;
+  }
+
+  .window-controls button {
+    width: 26px;
+    height: 25px;
+  }
+
+  .window-controls {
+    gap: 3px;
+  }
+
+  .start-button {
+    min-width: 88px;
+    padding-right: 18px;
+  }
+
+  .quick-launch {
+    display: none;
+  }
+
+  .taskbar-apps {
+    gap: 3px;
+    padding: 0 5px;
+  }
+
+  .taskbar-apps button {
+    flex: 0 0 40px;
+    justify-content: center;
+    height: 34px;
+    padding: 0;
+  }
+
+  .taskbar-apps button span {
+    display: none;
+  }
+
+  .taskbar-apps .xp-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .system-tray {
+    gap: 8px;
+    padding: 0 9px;
+  }
+
+  .system-tray button {
+    width: 24px;
+    height: 30px;
+  }
+
+  .start-menu {
+    width: min(384px, 100%);
+  }
+
+  .start-columns button,
+  .start-columns a {
+    min-height: 38px;
+  }
+
+  .balloon {
+    right: 8px;
+    width: min(286px, calc(100% - 16px));
+  }
+
+  .session-stage {
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .session-stage > :first-child,
+  .session-stage > :last-child {
+    flex: 0 0 auto;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .session-intro {
+    align-items: center;
+  }
+
+  .session-divider {
+    align-self: center;
+    width: 62%;
+    height: 1px;
+    flex-basis: 1px;
+    margin: 0;
+    background: linear-gradient(90deg, transparent, #c7d5f6 22%, #c7d5f6 78%, transparent);
+  }
+
+  .session-stage > .session-user-button:last-child {
+    margin-right: 0;
+  }
+
+  .session-hint {
+    display: none;
+  }
+
+  .terminal {
+    font-size: 12px;
+  }
+}
+
+/* ---- System preference -------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after,
+  .power-button,
+  .pipeline li + li::before {
+    animation: none;
+  }
+}

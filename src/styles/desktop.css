@@ -1,0 +1,322 @@
+/* ---- The machine -------------------------------------------------------- */
+
+.computer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1d4fb0;
+  isolation: isolate;
+}
+
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wallpaper-photo {
+  background-size: cover;
+  background-position: center;
+}
+
+.desktop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ---- Icons -------------------------------------------------------------- */
+
+.desktop-icons {
+  position: absolute;
+  top: 10px;
+  left: 6px;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: repeat(5, 92px);
+  grid-auto-flow: column;
+  grid-auto-columns: 88px;
+  gap: 6px 4px;
+  /* Gaps between icons belong to the desktop, so clicks there start a selection. */
+  pointer-events: none;
+}
+
+.is-refreshing .desktop-icons {
+  visibility: hidden;
+}
+
+.desktop-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 88px;
+  padding: 4px 2px 2px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  pointer-events: auto;
+  opacity: 0;
+}
+
+.is-started .desktop-icon {
+  animation: icon-in 0.5s var(--ease-out) both;
+  animation-delay: calc(var(--stagger) * 45ms + 120ms);
+}
+
+@keyframes icon-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.desktop-icon-art {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.35));
+}
+
+/* Selected icons are washed with the highlight colour through their own alpha. */
+.desktop-icon-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0b61ff;
+  opacity: 0;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.desktop-icon.is-selected .desktop-icon-art::after {
+  opacity: 0.45;
+}
+
+.desktop-icon-label {
+  max-width: 86px;
+  padding: 1px 3px 2px;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 1px 1px 1px #000, 0 0 3px rgb(0 0 0 / 0.55);
+  overflow-wrap: anywhere;
+}
+
+.desktop-icon.is-selected .desktop-icon-label {
+  background: #0b61ff;
+  text-shadow: none;
+}
+
+.desktop-icon:focus-visible {
+  outline: 0;
+}
+
+.desktop-icon:focus-visible .desktop-icon-label {
+  outline: 1px dotted #fff;
+  outline-offset: -1px;
+}
+
+/* ---- Build watermark ---------------------------------------------------- */
+
+.desktop-watermark {
+  position: absolute;
+  right: 12px;
+  bottom: calc(var(--taskbar-height) + 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  color: #fff;
+  text-shadow: 1px 1px 1px rgb(0 0 0 / 0.75);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease 0.6s;
+}
+
+.is-started .desktop-watermark {
+  opacity: 0.92;
+}
+
+.desktop-watermark strong {
+  font-weight: 700;
+}
+
+/* ---- Rubber-band selection ---------------------------------------------- */
+
+.marquee {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid var(--highlight);
+  background: rgb(49 106 197 / 0.28);
+  pointer-events: none;
+}
+
+/* ---- Menus -------------------------------------------------------------- */
+
+.context-menu,
+.menu-popup {
+  position: fixed;
+  z-index: 30000;
+  min-width: 168px;
+  padding: 2px;
+  border: 1px solid var(--face-shadow);
+  background: #fff;
+  box-shadow: 2px 2px 3px rgb(0 0 0 / 0.42);
+  animation: menu-in 0.12s ease-out;
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
+.context-menu button,
+.menu-popup button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 4px 22px 4px 4px;
+  border: 0;
+  background: transparent;
+  color: #000;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu-popup button {
+  padding-left: 22px;
+}
+
+.context-menu button:hover,
+.context-menu button:focus-visible,
+.menu-popup button:hover,
+.menu-popup button:focus-visible {
+  background: var(--highlight);
+  color: #fff;
+  outline: 0;
+}
+
+.context-menu .is-default {
+  font-weight: 700;
+}
+
+.context-check,
+.menu-check {
+  display: inline-block;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.menu-popup .menu-check {
+  margin-left: -18px;
+}
+
+.context-separator,
+.menu-separator {
+  height: 1px;
+  margin: 3px 2px;
+  background: var(--face-shadow);
+}
+
+/* ---- Notification balloon ----------------------------------------------- */
+
+.balloon {
+  position: absolute;
+  right: 14px;
+  bottom: calc(var(--taskbar-height) + 16px);
+  z-index: 10030;
+  width: 286px;
+  padding: 9px 26px 8px 11px;
+  border: 1px solid #000;
+  border-radius: 7px;
+  background: #ffffe1;
+  color: #000;
+  filter: drop-shadow(2px 3px 3px rgb(0 0 0 / 0.35));
+  transform-origin: calc(100% - 26px) calc(100% + 14px);
+  animation: balloon-in 0.32s var(--ease-out);
+  user-select: text;
+}
+
+@keyframes balloon-in {
+  from { opacity: 0; transform: scale(0.72); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The tail, pointing down into the tray. */
+.balloon::before,
+.balloon::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  border-style: solid;
+  border-color: transparent;
+}
+
+.balloon::before {
+  bottom: -15px;
+  border-width: 15px 0 0 15px;
+  border-top-color: #000;
+}
+
+.balloon::after {
+  right: 21px;
+  bottom: -12.5px;
+  border-width: 13px 0 0 13px;
+  border-top-color: #ffffe1;
+}
+
+.balloon strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.balloon-info {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7db3ff, #1c56c9);
+  color: #fff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 1px #0d3a96;
+}
+
+.balloon-body p {
+  margin: 0 0 5px;
+  line-height: 1.55;
+}
+
+.balloon-close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0 0 1px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: #6b6b56;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.balloon-close:hover {
+  border-color: #b9b78f;
+  background: #fff;
+  color: #c0321d;
+}

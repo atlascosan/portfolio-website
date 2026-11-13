@@ -1,6 +1,17 @@
-# Atlas’s Windows XP desktop
+# Atlas xp — a Windows XP desktop as a portfolio
 
-A personal portfolio for Atlas Deha Coşan, built with React, TypeScript, and Vite. The original Bliss wallpaper, XP icons, floating Outlook Express welcome message, Explorer folders, MSN contact app, Command Prompt, and Minesweeper share a draggable, resizable window manager.
+The personal portfolio of Atlas Deha Coşan, built with React 19, TypeScript and Vite. It is a small working operating system in the browser: a window manager, a taskbar and Start menu, Explorer folders, Outlook Express, MSN Messenger (a real contact form), a Command Prompt, Minesweeper and a PDF reader for the CV.
+
+![The desktop with My Projects open](docs/previews/desktop-projects.jpg)
+
+## What is under the hood
+
+- **Live "Bliss" wallpaper.** The hill, sky and clouds are a single GLSL fragment shader (`src/shell/wallpaper/`), not an image. Lighting is driven by the visitor's local clock, so the hill has a dawn, a golden hour and a starry night. The renderer caps its pixel budget, lowers its own resolution if frames run slow, idles at 30 fps, pauses when hidden or covered, survives WebGL context loss and falls back to the original photograph.
+- **A real session.** Boot splash → welcome → desktop, plus Log Off, Stand By (a screen saver), Restart and Turn Off, modelled as one small state machine in `src/App.tsx`.
+- **Window manager.** A pure reducer (`src/lib/windows.ts`) holds stacking order and geometry. Dragging and resizing move the element directly and commit once on release; opening, closing, minimising to the taskbar and maximising are FLIP-style transitions on the compositor (`src/lib/motion.ts`).
+- **Synthesised sound.** Every interface sound is generated with the Web Audio API (`src/lib/sound.ts`); no audio files are shipped. Sound is off until the visitor turns it on.
+- **Windows that respond to their own size.** Content uses CSS container queries, so a narrow window reflows whatever the screen size.
+- **A hardened contact endpoint.** `api/contact.ts` validates input, checks origin, rate-limits (optionally through Upstash Redis), is idempotent per message and is covered by tests.
 
 ## Run locally
 
@@ -11,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. A blue **Atlas xp · Portfolio Edition** splash appears for about one second, then the desktop opens automatically with a floating welcome mailbox. The splash's styling is inline in `index.html`, so it covers the page before the application CSS and JavaScript load. **Start → Reset Desktop** closes the open applications and restores the welcome mailbox.
+Open the localhost URL printed by Vite. A blue **Atlas xp · Portfolio Edition** splash appears, then a welcome screen, then the desktop with a welcome letter. The splash's styling is inline in `index.html`, so it covers the page before the application CSS and JavaScript load. A reload in the same tab skips the welcome screen. **Start → Log Off** returns to the log-on screen with a clean desktop.
 
 ```sh
 npm run build
@@ -20,18 +31,18 @@ npm run lint
 npm test
 ```
 
-The `lint` command runs strict TypeScript checks. Tests cover window state/geometry, Minesweeper, and the email endpoint with mocked delivery.
+The `lint` command runs strict TypeScript checks. Tests cover window state and geometry, time-of-day lighting, stored preferences, Minesweeper, and the email endpoint with mocked delivery.
 
 ## Edit the portfolio
 
 - `src/data/portfolio.ts`: profile, four projects, experience, education, training, skills, and external links.
 - `src/data/apps.ts`: desktop labels, application icons, and initial window sizes.
-- `src/data/desktop.ts`: wallpaper path.
-- `src/apps/Mailbox.tsx`: the prewritten welcome email.
-- `src/styles.css`: desktop and application styling.
-- `src/legacy.css`: locally bundled Pixelated MS Sans Serif typography and legacy interface refinements.
+- `src/data/desktop.ts`: path of the fallback wallpaper photograph.
+- `src/lib/sky.ts`: the wallpaper's colour keyframes for each time of day.
+- `src/apps/Mailbox.tsx`: the prewritten letters in Outlook Express.
+- `src/styles/`: one stylesheet per layer — tokens, base controls, desktop, window chrome, taskbar, session screens, Explorer content, applications, responsive rules.
 
-Dates and training statuses are intentionally edited through files. Commencis is marked in progress; update that status when completion is confirmed.
+Dates and training statuses are intentionally edited through files. The Commencis Spring Boot camp is marked completed (it ended on 7 November 2026).
 
 The current CV is `public/assets/atlas-deha-cosan-cv.pdf`. Replace that file when updating the CV, and update the visible CV date in `src/apps/CV.tsx`. The built-in viewer uses locally bundled PDF.js to display the actual PDF with selectable text, zoom, and fit-to-width controls; it also keeps the original PDF available for download. The renderer loads when the CV window opens.
 
@@ -49,7 +60,7 @@ to, for example:
 screenshot: '/assets/screenshots/orbeatz.png',
 ```
 
-Update `screenshotCaption` to describe the image. The Screenshots tab replaces its clearly marked placeholder automatically. No fictional project screens or benchmark results are supplied.
+Update `screenshotCaption` to describe the image. A project's Screenshots tab appears only once it has a screenshot. No fictional project screens or benchmark results are supplied.
 
 Project links use fragments, for example `https://atlascosan.com/#projects/ai-dba`, and work on a static Vercel deployment without an SPA rewrite.
 
@@ -75,10 +86,12 @@ Add server environment variables through Vercel, then deploy/redeploy through th
 
 Authentic local assets and their source URLs are documented in [docs/asset-sources.md](docs/asset-sources.md). The portfolio does not hotlink remote logos or use generated brand marks.
 
-Desktop: select with one click, open with a double click or Enter. Phone: tap once to open. Windows support drag, resize, minimize, maximize, and restore; taskbar buttons bring them back. Use **Alt+F4** to close an application and **Show desktop** to minimize all windows.
+Desktop: select with one click, open with a double click or Enter; drag across the wallpaper to rubber-band select, and right-click it for a menu. Phone: tap once to open. Windows support drag, resize, minimize, maximize, and restore; taskbar buttons bring them back. Use **Alt+F4** to close an application and **Show desktop** to minimize all windows.
 
-Command Prompt supports `help`, `about`, `projects`, `experience`, `education`, `skills`, `contact`, `cv`, `mail`, `dir`, `github`, `linkedin`, and `clear`/`cls`. Arrow keys recall command history. It executes only portfolio commands.
+**Display Properties** (Start → Control Panel, or right-click → Properties) chooses the background, previews the screen saver and holds the sound and motion preferences.
+
+Command Prompt supports `help`, `about`, `projects`, `open <project>`, `experience`, `education`, `skills`, `contact`, `cv`, `mail`, `dir`, `tree`, `systeminfo`, `wallpaper <name>`, `sound on|off`, `github`, `linkedin`, `date`, `time`, `ver`, `whoami`, `echo`, `exit`, and `clear`/`cls`. Tab completes commands and the arrow keys recall history. It executes only portfolio commands.
 
 Minesweeper supports right-click flags, a touch flag-mode button, keyboard navigation, and first-click safety. Application state stays available when its window is minimized.
 
-Settings are saved locally; contact drafts and conversations are not stored in browser storage. Reduced-motion preferences are respected.
+Settings are saved locally; contact drafts and conversations are not stored in browser storage. Reduced-motion preferences are respected: the clouds hold still, window transitions are skipped and the screen saver never starts on its own.

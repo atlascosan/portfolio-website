@@ -1,0 +1,776 @@
+/* ---- Outlook Express ---------------------------------------------------- */
+
+.mail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mail-layout {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.mail-layout.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mail-folders {
+  padding: 0 0 8px;
+  overflow: auto;
+  border-right: 1px solid #aca899;
+  background: #fff;
+  user-select: none;
+}
+
+.mail-folders h3 {
+  margin: 0 0 5px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #d8d2bd;
+  background: var(--face);
+  font-size: 11px;
+}
+
+.mail-root {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+}
+
+.mail-folders button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: calc(100% - 20px);
+  margin-left: 18px;
+  padding: 3px 4px;
+  border: 0;
+  background: transparent;
+  color: #000;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mail-folders button.is-selected {
+  background: var(--highlight);
+  color: #fff;
+}
+
+.mail-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+}
+
+.mail-list {
+  flex-shrink: 0;
+  border-bottom: 3px solid var(--face);
+  box-shadow: 0 1px #aca899;
+  user-select: none;
+}
+
+.mail-list-head,
+.mail-list button {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 62px;
+  align-items: center;
+  width: 100%;
+}
+
+.mail-list-head {
+  height: 19px;
+  background: var(--face);
+  box-shadow: inset 0 -1px #cbc7b8;
+  color: #33332b;
+}
+
+.mail-list-head span {
+  padding: 0 6px;
+  border-right: 1px solid #cbc7b8;
+  box-shadow: 1px 0 #fff;
+}
+
+.mail-list button {
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+  text-align: left;
+}
+
+.mail-list button span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-list button.is-unread {
+  font-weight: 700;
+}
+
+.mail-list button[aria-selected="true"] {
+  background: var(--highlight);
+  color: #fff;
+}
+
+.mail-list button:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -1px;
+}
+
+.mail-envelope {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 7px 12px 8px;
+  border-bottom: 1px solid #d4d1c6;
+  background: #f6f5ef;
+}
+
+.mail-envelope div {
+  display: flex;
+  gap: 8px;
+}
+
+.mail-envelope div > span:first-child {
+  width: 44px;
+  color: #7a7767;
+  flex-shrink: 0;
+}
+
+.letter {
+  flex: 1;
+  min-height: 0;
+  padding: 20px 24px 16px;
+  overflow: auto;
+  color: #3d4654;
+  animation: panel-in 0.3s ease-out;
+}
+
+.letter h1 {
+  margin-bottom: 14px;
+  font-size: 23px;
+}
+
+.letter p,
+.letter li {
+  max-width: 66ch;
+  line-height: 1.8;
+}
+
+.letter p {
+  margin-bottom: 12px;
+}
+
+.letter ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.letter li {
+  margin-bottom: 6px;
+}
+
+.letter strong {
+  color: #23364f;
+}
+
+.mail-signature {
+  margin-top: 18px;
+}
+
+.mail-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.mail-empty p {
+  margin: 0;
+}
+
+/* ---- MSN Messenger ------------------------------------------------------ */
+
+.msn {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: linear-gradient(180deg, #e3edf9, #f8fbff 190px);
+}
+
+.msn-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-bottom: 1px solid #a8bfd9;
+  background: linear-gradient(180deg, #fff, #d8e4f3);
+}
+
+.msn-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #3d5f9e;
+}
+
+.msn-wordmark > span {
+  font: italic 700 21px/1 var(--font-title);
+  letter-spacing: -0.8px;
+}
+
+.msn-wordmark strong {
+  display: block;
+  margin-top: 1px;
+  font: 400 11px var(--font-ui);
+  letter-spacing: 0;
+}
+
+.msn-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #4a6790;
+}
+
+.msn-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b5f59d, #2fa72b);
+  box-shadow: 0 0 0 1px #1f7c1c;
+}
+
+.msn-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid #bbcede;
+}
+
+.msn-avatar {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 1px solid #8eaad0;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fff, #cfe0f4);
+  box-shadow: inset 0 0 0 2px #fff, 0 1px 3px rgb(40 80 140 / 0.25);
+}
+
+.msn-profile h1 {
+  margin: 0 0 3px;
+  color: #1f3c66;
+  font: 700 17px var(--font-title);
+}
+
+.msn-profile span {
+  color: #5c7699;
+}
+
+.msn-profile p {
+  margin: 4px 0 0;
+  color: #5d6f88;
+  line-height: 1.5;
+}
+
+.msn-contacts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: 7px 13px 4px;
+  color: #4f6c93;
+  font-weight: 700;
+}
+
+.msn-contacts button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.msn-contacts i {
+  width: 6px;
+  height: 6px;
+  margin-top: 3px;
+  border-top: 2px solid #4f6c93;
+  border-left: 2px solid #4f6c93;
+  transform: rotate(45deg);
+}
+
+.msn-contacts button[aria-expanded="false"] i {
+  margin-top: -3px;
+  transform: rotate(225deg);
+}
+
+.msn-contact {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  margin: 0 10px;
+  padding: 4px 6px;
+  border: 1px solid #c4d4e8;
+  background: rgb(255 255 255 / 0.7);
+  color: #000;
+  text-align: left;
+}
+
+.msn-contact > span:nth-child(2) {
+  flex: 1;
+}
+
+.msn-contact small {
+  color: #7388a3;
+  font-size: 11px;
+}
+
+.msn-contact:hover {
+  border-color: #7da2ce;
+  background: #fff;
+}
+
+.msn-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 13px 0;
+  color: #4d6788;
+  line-height: 1.6;
+}
+
+.msn-history {
+  flex-shrink: 0;
+  max-height: 140px;
+  margin: 8px 12px 0;
+  padding: 7px 9px;
+  overflow: auto;
+  border: 1px solid #b9cbe2;
+  background: #fff;
+}
+
+.msn-history h2 {
+  margin: 0 0 6px;
+  color: #486b95;
+  font-size: 11px;
+}
+
+.msn-message {
+  margin-bottom: 8px;
+  animation: stage-in 0.3s var(--ease-out);
+}
+
+.msn-message strong {
+  color: #4a6e9c;
+}
+
+.msn-message p {
+  margin: 3px 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.msn-message span {
+  color: #3f8a36;
+}
+
+.msn-form {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 200px;
+  padding: 10px 11px 9px;
+}
+
+.msn-identity {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+
+.msn-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #56708f;
+}
+
+.msn-form input,
+.msn-form textarea {
+  width: 100%;
+  padding: 5px 6px;
+  border-color: #91a9c7;
+  color: #1c2c44;
+}
+
+.msn-form input:focus,
+.msn-form textarea:focus {
+  border-color: #3b74c4;
+  outline: 0;
+  box-shadow: 0 0 0 1px #9ec0ec;
+}
+
+.msn-compose-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  height: 25px;
+  padding: 0 6px 0 3px;
+  border: 1px solid #91a9c7;
+  border-bottom: 0;
+  background: linear-gradient(180deg, #f7faff, #dbe6f5);
+  color: #7388a3;
+}
+
+.msn-compose-bar button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #2c4a75;
+}
+
+.msn-compose-bar button:hover {
+  border-color: #9ab4d6;
+  background: #fff;
+}
+
+/* A little buzzing window. */
+.msn-nudge-glyph {
+  position: relative;
+  width: 11px;
+  height: 9px;
+  border: 1px solid #c8601a;
+  border-top-width: 3px;
+  background: #ffe9c2;
+}
+
+.msn-nudge-glyph::before,
+.msn-nudge-glyph::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 7px;
+  border-right: 1px solid #c8601a;
+  border-left: 1px solid #c8601a;
+  border-color: #e58a3a;
+}
+
+.msn-nudge-glyph::before { left: -6px; }
+.msn-nudge-glyph::after { right: -6px; }
+
+.msn-compose {
+  flex: 1 0 auto;
+  min-height: 74px;
+}
+
+.msn-form textarea {
+  flex: 1 0 70px;
+  min-height: 70px;
+  padding: 8px;
+  line-height: 1.7;
+  resize: none;
+}
+
+.msn-error {
+  margin: 7px 0 0;
+  padding: 7px 8px;
+  border: 1px solid #e5b0a0;
+  background: #fff3ed;
+  color: #96341f;
+  line-height: 1.5;
+}
+
+.msn-send {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding-top: 8px;
+  color: #7a8da6;
+}
+
+.msn-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-top: 1px solid #adbfda;
+  background: #d9e6f6;
+  color: #5f7ba3;
+}
+
+.msn-footer a {
+  color: #3f66a3;
+}
+
+.honeypot {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ---- Command Prompt ----------------------------------------------------- */
+
+.terminal {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  background: #000;
+  color: #c8c8c8;
+  font: 13px/1.5 var(--font-mono);
+  cursor: text;
+}
+
+.terminal ::selection {
+  background: #c8c8c8;
+  color: #000;
+}
+
+.terminal-output div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.terminal-prompt {
+  display: flex;
+  align-items: center;
+}
+
+.terminal-prompt label {
+  flex-shrink: 0;
+}
+
+.terminal-prompt input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  caret-color: #c8c8c8;
+  outline: 0;
+}
+
+/* ---- System Properties -------------------------------------------------- */
+
+.system-general {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 6px 18px;
+}
+
+.system-art .monitor {
+  width: 140px;
+  height: 108px;
+  margin-top: 8px;
+}
+
+.system-art .monitor-screen {
+  background: linear-gradient(160deg, #6f9df0, #2b5fd0);
+}
+
+.system-general dl {
+  margin: 4px 0 0;
+}
+
+.system-general dt {
+  margin: 12px 0 3px;
+}
+
+.system-general dt:first-child {
+  margin-top: 0;
+}
+
+.system-general dd {
+  margin: 0 0 2px 22px;
+  line-height: 1.5;
+}
+
+.system-status {
+  grid-column: 1 / -1;
+  margin: 14px 0 0;
+  padding: 9px 11px;
+  border: 1px solid #c9d7ea;
+  background: #f1f6ff;
+  color: #23364f;
+  line-height: 1.55;
+}
+
+.tree-view {
+  margin-top: 10px;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--field-border);
+  background: #fff;
+  user-select: none;
+}
+
+.tree-view ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dotted connectors, as a Win32 tree view draws them. */
+.tree-view ul ul {
+  margin-left: 7px;
+  padding-left: 12px;
+  border-left: 1px dotted #9a9a9a;
+}
+
+.tree-view li {
+  position: relative;
+  padding: 2px 0;
+  line-height: 1.5;
+}
+
+.tree-view ul ul > li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: -12px;
+  width: 9px;
+  border-top: 1px dotted #9a9a9a;
+}
+
+.tree-root,
+.tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tree-root {
+  font-weight: 700;
+}
+
+.tree-toggle {
+  padding: 0 3px 0 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+}
+
+.tree-toggle:hover > span:last-child {
+  background: var(--highlight);
+  color: #fff;
+}
+
+.tree-box {
+  display: grid;
+  place-items: center;
+  width: 9px;
+  height: 9px;
+  margin-left: -17px;
+  border: 1px solid #7b8ea8;
+  background: linear-gradient(135deg, #fff, #dfe6f0);
+  font: 9px/1 var(--font-mono);
+}
+
+.tree-chip {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 1px solid #2c7d2a;
+  background: linear-gradient(135deg, #c9f3b8, #46b33d);
+  vertical-align: -1px;
+}
+
+/* ---- CV viewer (shared parts; reader styles live in CV.css) -------------- */
+
+.cv-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: #fff;
+}
+
+.cv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid #bab7a8;
+  background: var(--face);
+}
+
+.cv-toolbar > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cv-toolbar > div > span {
+  color: var(--ink-faint);
+}
+
+.cv-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 20px;
+  text-align: center;
+}
+
+.cv-fallback h2 {
+  margin: 0;
+  font: 700 16px var(--font-title);
+}
+
+.cv-open-link {
+  padding: 5px 9px;
+  border-top: 1px solid #c5c2b2;
+  background: var(--face);
+}

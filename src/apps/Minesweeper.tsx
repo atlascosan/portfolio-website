@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { chordCell, createGame, remainingMines, revealCell, toggleFlag } from '../lib/minesweeper'
+import { sound } from '../lib/sound'
 import './minesweeper.css'
 
 function MineIcon() {
@@ -9,6 +10,21 @@ function MineIcon() {
 
 function FlagIcon() {
   return <svg className="ms-flag" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 16h10M7 14h6" stroke="#171717" strokeWidth="2"/><path d="M9 2 3 6l6 3z" fill="#f20a0a"/></svg>
+}
+
+type Mood = 'smile' | 'surprised' | 'lost' | 'won'
+
+/** The classic yellow face, drawn rather than borrowed from the system emoji font. */
+function Face({ mood }: { mood: Mood }) {
+  return <svg className="ms-face-art" viewBox="0 0 20 20" aria-hidden="true">
+    <circle cx="10" cy="10" r="8.5" fill="#ffe100" stroke="#1a1a1a" strokeWidth="1" />
+    {mood === 'lost' && <path d="M5.5 6.5l3 3m0-3l-3 3M11.5 6.5l3 3m0-3l-3 3" stroke="#1a1a1a" strokeWidth="1.1" />}
+    {mood === 'won' && <path d="M3.6 7.2h12.8M4.6 7.2h4.2v2.2a2.1 2.1 0 0 1-4.2 0zM11.2 7.2h4.2v2.2a2.1 2.1 0 0 1-4.2 0z" fill="#1a1a1a" stroke="#1a1a1a" strokeWidth=".8" />}
+    {(mood === 'smile' || mood === 'surprised') && <><rect x="6" y="6.5" width="2" height="2.4" fill="#1a1a1a" /><rect x="12" y="6.5" width="2" height="2.4" fill="#1a1a1a" /></>}
+    {mood === 'surprised' && <circle cx="10" cy="13.4" r="1.9" fill="none" stroke="#1a1a1a" strokeWidth="1.1" />}
+    {mood === 'lost' && <path d="M6.3 14.8c1.9-2.2 5.5-2.2 7.4 0" fill="none" stroke="#1a1a1a" strokeWidth="1.1" />}
+    {(mood === 'smile' || mood === 'won') && <path d="M6.1 12.4c1.9 2.6 5.9 2.6 7.8 0" fill="none" stroke="#1a1a1a" strokeWidth="1.1" />}
+  </svg>
 }
 
 function digitalNumber(value: number) {
@@ -52,6 +68,11 @@ export default function Minesweeper() {
     return () => window.clearInterval(timer)
   }, [game.status])
 
+  useEffect(() => {
+    if (game.status === 'won') sound.play('win')
+    if (game.status === 'lost') sound.play('boom')
+  }, [game.status])
+
   const restart = () => {
     startedAt.current = null
     setElapsed(0)
@@ -60,6 +81,7 @@ export default function Minesweeper() {
   }
 
   const activateCell = (index: number) => {
+    sound.play(flagMode ? 'flag' : 'reveal')
     setGame((current) => {
       if (flagMode) return toggleFlag(current, index)
       return current.cells[index].revealed ? chordCell(current, index) : revealCell(current, index)
@@ -91,7 +113,7 @@ export default function Minesweeper() {
       : game.status === 'ready' ? 'Beginner · 9 × 9 · 10 mines. Your first click is safe.'
         : flagMode ? 'Flag mode on. Select a hidden square to place or remove a flag.'
           : 'Find the safe squares. Flag mines around a number, then select it to reveal more.'
-  const face = game.status === 'won' ? '😎' : game.status === 'lost' ? '😵' : pressed ? '😮' : '🙂'
+  const mood: Mood = game.status === 'won' ? 'won' : game.status === 'lost' ? 'lost' : pressed ? 'surprised' : 'smile'
 
   return (
     <div className="minesweeper-app">
@@ -100,7 +122,7 @@ export default function Minesweeper() {
         <div className="ms-game">
           <div className="ms-scorebar">
             <DigitalCounter value={remainingMines(game)} label={`${remainingMines(game)} mines remaining`} />
-            <button className="ms-face" type="button" onClick={restart} aria-label="Start a new Minesweeper game">{face}</button>
+            <button className="ms-face" type="button" onClick={restart} aria-label="Start a new Minesweeper game"><Face mood={mood} /></button>
             <DigitalCounter value={elapsed} label={`${elapsed} seconds elapsed`} />
           </div>
           <div className="ms-grid" role="group" aria-label="Minesweeper board, 9 rows and 9 columns" onPointerLeave={() => setPressed(false)}>
@@ -116,7 +138,7 @@ export default function Minesweeper() {
                 aria-label={`Row ${Math.floor(index / game.columns) + 1}, column ${index % game.columns + 1}: ${stateLabel}`}
                 aria-disabled={game.status === 'won' || game.status === 'lost'}
                 onClick={() => activateCell(index)}
-                onContextMenu={(event) => { event.preventDefault(); setGame((current) => toggleFlag(current, index)) }}
+                onContextMenu={(event) => { event.preventDefault(); sound.play('flag'); setGame((current) => toggleFlag(current, index)) }}
                 onKeyDown={(event) => onCellKeyDown(event, index)}
                 onPointerDown={() => { if (game.status !== 'won' && game.status !== 'lost') setPressed(true) }}
                 onPointerUp={() => setPressed(false)}

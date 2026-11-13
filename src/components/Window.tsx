@@ -1,45 +1,154 @@
-import { useRef, type Dispatch, type PointerEvent } from 'react';
-import type { DesktopWindow, Viewport, WindowAction } from '../lib/windows';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type Dispatch, type PointerEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { constrainDrag, type Bounds, type DesktopWindow, type Viewport, type WindowAction } from '../lib/windows';
+import { clearMotion, playOpen, playResize, playRestore } from '../lib/motion';
 import Icon from './Icon';
 
-type Props = {window: DesktopWindow; viewport: Viewport; active: boolean; zIndex: number; dispatch: Dispatch<WindowAction>; onClose: () => void; children: ReactNode};
-export default function Window({window: win, viewport, active, zIndex, dispatch, onClose, children}: Props) {
-  const gesture = useRef<{startX: number; startY: number; bounds: DesktopWindow; edge?: string} | null>(null);
+type Props = {
+  window: DesktopWindow;
+  viewport: Viewport;
+  active: boolean;
+  zIndex: number;
+  dispatch: Dispatch<WindowAction>;
+  onClose: (id: DesktopWindow['id']) => void;
+  onMinimize: (id: DesktopWindow['id']) => void;
+  onMaximize: (id: DesktopWindow['id']) => void;
+  children: ReactNode;
+};
+
+type Gesture = { startX: number; startY: number; origin: Bounds; edge?: string; current: Bounds; moved: boolean };
+
+const EDGES = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const;
+
+function boundsOf(win: DesktopWindow): Bounds {
+  return { x: win.x, y: win.y, width: win.width, height: win.height };
+}
+
+/**
+ * A draggable, resizable XP window.
+ *
+ * While a drag or resize is in progress the element is moved directly, without
+ * React state, so the gesture stays on the compositor however heavy the
+ * window's content is. The final bounds are committed once, on release.
+ */
+export default function Window({ window: win, viewport, active, zIndex, dispatch, onClose, onMinimize, onMaximize, children }: Props) {
+  const element = useRef<HTMLElement>(null);
+  const gesture = useRef<Gesture | null>(null);
+  const previous = useRef<DesktopWindow | null>(null);
+  const latest = useRef(win);
+  latest.current = win;
+
+  // Entrance, restore-from-taskbar and maximise/restore transitions.
+  useLayoutEffect(() => {
+    const node = element.current;
+    const before = previous.current;
+    previous.current = win;
+    if (!node || win.minimized) return;
+    if (!before) void playOpen(node);
+    else if (before.minimized) void playRestore(node, win.id);
+    else if (before.maximized !== win.maximized) void playResize(node, boundsOf(before));
+    // Geometry changes from dragging are applied directly and need no animation.
+  }, [win.minimized, win.maximized]);
+
   function begin(event: PointerEvent<HTMLElement>, edge?: string) {
     if (event.button !== 0 || win.maximized || (event.target as HTMLElement).closest('button')) return;
-    dispatch({type: 'focus', id: win.id});
-    gesture.current = {startX: event.clientX, startY: event.clientY, bounds: {...win}, edge};
+    const origin = boundsOf(win);
+    gesture.current = { startX: event.clientX, startY: event.clientY, origin, edge, current: origin, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
   }
+
   function move(event: PointerEvent<HTMLElement>) {
-    const start = gesture.current;
-    if (!start) return;
-    const dx = event.clientX - start.startX, dy = event.clientY - start.startY;
-    const b = {...start.bounds};
-    if (!start.edge) { b.x += dx; b.y += dy; }
-    else {
-      const minW = Math.min(310, viewport.width), minH = Math.min(240, viewport.height);
-      if (start.edge.includes('e')) b.width = Math.max(minW, Math.min(viewport.width - b.x, b.width + dx));
-      if (start.edge.includes('s')) b.height = Math.max(minH, Math.min(viewport.height - b.y, b.height + dy));
-      if (start.edge.includes('w')) {const right = b.x + b.width; b.x = Math.max(0, Math.min(right - minW, b.x + dx)); b.width = right - b.x;}
-      if (start.edge.includes('n')) {const bottom = b.y + b.height; b.y = Math.max(0, Math.min(bottom - minH, b.y + dy)); b.height = bottom - b.y;}
+    const state = gesture.current;
+    const node = element.current;
+    if (!state || !node) return;
+    const dx = event.clientX - state.startX;
+    const dy = event.clientY - state.startY;
+    if (!state.moved) {
+      if (Math.abs(dx) + Math.abs(dy) < 3) return; // Ignore the jitter of a plain click.
+      state.moved = true;
+      clearMotion(node);
+      node.classList.add('is-moving');
     }
-    dispatch({type: 'bounds', id: win.id, bounds: b, viewport});
+    const next = { ...state.origin };
+    if (!state.edge) {
+      next.x += dx;
+      next.y += dy;
+      state.current = constrainDrag(next, viewport);
+      node.style.transform = `translate3d(${state.current.x - state.origin.x}px, ${state.current.y - state.origin.y}px, 0)`;
+      return;
+    }
+    const minWidth = Math.min(310, viewport.width);
+    const minHeight = Math.min(240, viewport.height);
+    if (state.edge.includes('e')) next.width = Math.max(minWidth, Math.min(viewport.width - next.x, next.width + dx));
+    if (state.edge.includes('s')) next.height = Math.max(minHeight, Math.min(viewport.height - next.y, next.height + dy));
+    if (state.edge.includes('w')) {
+      const right = next.x + next.width;
+      next.x = Math.max(0, Math.min(right - minWidth, next.x + dx));
+      next.width = right - next.x;
+    }
+    if (state.edge.includes('n')) {
+      const bottom = next.y + next.height;
+      next.y = Math.max(0, Math.min(bottom - minHeight, next.y + dy));
+      next.height = bottom - next.y;
+    }
+    state.current = next;
+    Object.assign(node.style, { left: `${next.x}px`, top: `${next.y}px`, width: `${next.width}px`, height: `${next.height}px` });
   }
-  function end() {gesture.current = null;}
-  const style = {left: win.x, top: win.y, width: win.width, height: win.height, zIndex, display: win.minimized ? 'none' : undefined};
-  return <section role="dialog" aria-label={win.title} aria-modal="false" className={`xp-window ${active ? 'is-active' : ''} ${win.maximized ? 'is-maximized' : ''} app-${win.id.split(':')[0]}`} style={style} onPointerDownCapture={() => {if (!active) dispatch({type: 'focus', id: win.id});}} onFocusCapture={() => {if (!active) dispatch({type: 'focus', id: win.id});}}>
-    <header className="titlebar" onPointerDown={e => begin(e)} onPointerMove={move} onPointerUp={end} onLostPointerCapture={end} onDoubleClick={event => {if (!(event.target as HTMLElement).closest('button')) dispatch({type: 'maximize', id: win.id, viewport});}}>
-      <Icon name={win.icon} size={18} /><h2>{win.title}</h2>
-      <div className="window-controls">
-        <button aria-label={`Minimize ${win.title}`} title="Minimize" onClick={() => dispatch({type: 'minimize', id: win.id})}><span className="min-symbol" /></button>
-        <button aria-label={`${win.maximized ? 'Restore' : 'Maximize'} ${win.title}`} title={win.maximized ? 'Restore' : 'Maximize'} onClick={() => dispatch({type: 'maximize', id: win.id, viewport})}><span className={win.maximized ? 'restore-symbol' : 'max-symbol'} /></button>
-        <button className="close-control" aria-label={`Close ${win.title}`} title="Close" onClick={onClose}><span className="close-symbol" /></button>
-      </div>
-    </header>
-    <div className="window-body">{children}</div>
-    {!win.maximized && ['n','e','s','w','ne','se','sw','nw'].map(edge => <div key={edge} aria-hidden="true" className={`resize-handle resize-${edge}`} onPointerDown={e => begin(e, edge)} onPointerMove={move} onPointerUp={end} onLostPointerCapture={end} />)}
-  </section>;
+
+  function end() {
+    const state = gesture.current;
+    const node = element.current;
+    gesture.current = null;
+    if (!state || !node || !state.moved) return;
+    // Commit synchronously, then hand the inline styles back to React's values
+    // in the same frame so the window never jumps.
+    flushSync(() => dispatch({ type: state.edge ? 'bounds' : 'move', id: win.id, bounds: state.current, viewport }));
+    const committed = latest.current;
+    node.classList.remove('is-moving');
+    Object.assign(node.style, { transform: '', left: `${committed.x}px`, top: `${committed.y}px`, width: `${committed.width}px`, height: `${committed.height}px` });
+  }
+
+  const className = [
+    'xp-window',
+    `app-${win.id.split(':')[0]}`,
+    active ? 'is-active' : '',
+    win.maximized ? 'is-maximized' : '',
+  ].filter(Boolean).join(' ');
+
+  return (
+    <section
+      ref={element}
+      role="dialog"
+      aria-label={win.title}
+      aria-modal="false"
+      className={className}
+      data-window-id={win.id}
+      hidden={win.minimized}
+      style={{ left: win.x, top: win.y, width: win.width, height: win.height, zIndex }}
+      onPointerDownCapture={() => { if (!active) dispatch({ type: 'focus', id: win.id }); }}
+      onFocusCapture={() => { if (!active) dispatch({ type: 'focus', id: win.id }); }}
+    >
+      <header
+        className="titlebar"
+        onPointerDown={event => begin(event)}
+        onPointerMove={move}
+        onPointerUp={end}
+        onLostPointerCapture={end}
+        onDoubleClick={event => { if (!(event.target as HTMLElement).closest('button')) onMaximize(win.id); }}
+      >
+        <Icon name={win.icon} size={16} />
+        <h2>{win.title}</h2>
+        <div className="window-controls">
+          <button className="control-minimize" aria-label={`Minimize ${win.title}`} title="Minimize" onClick={() => onMinimize(win.id)}><span /></button>
+          <button className={win.maximized ? 'control-restore' : 'control-maximize'} aria-label={`${win.maximized ? 'Restore' : 'Maximize'} ${win.title}`} title={win.maximized ? 'Restore Down' : 'Maximize'} onClick={() => onMaximize(win.id)}><span /></button>
+          <button className="control-close" aria-label={`Close ${win.title}`} title="Close" onClick={() => onClose(win.id)}><span /></button>
+        </div>
+      </header>
+      <div className="window-body">{children}</div>
+      {!win.maximized && EDGES.map(edge => (
+        <div key={edge} aria-hidden="true" className={`resize-handle resize-${edge}`} onPointerDown={event => begin(event, edge)} onPointerMove={move} onPointerUp={end} onLostPointerCapture={end} />
+      ))}
+    </section>
+  );
 }

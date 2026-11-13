@@ -104,16 +104,24 @@ export default function CV() {
   useEffect(() => {
     const element = scroll.current;
     if (!element) return;
+    let timer = 0;
     const observer = new ResizeObserver(() => {
-      // Keep the last visible width while the window is minimized.
-      if (element.clientWidth > 0) setWidth(Math.max(200, element.clientWidth - 32));
+      // Re-rasterising every page on each pixel of a resize drag would stutter,
+      // so wait for the size to settle. A hidden (minimised) window keeps its width.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (element.clientWidth > 0) setWidth(Math.max(200, element.clientWidth - 32));
+      }, 120);
     });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
   }, []);
 
   return <div className="cv-view">
-    <div className="cv-toolbar"><Icon name="document" size={32}/><div><strong>Atlas Deha Coşan — CV</strong><span>September 2026 · PDF document</span></div><a className="xp-button" href={profile.cv} download>Download CV</a></div>
+    <div className="cv-toolbar"><Icon name="document" size={32}/><div><strong>Atlas Deha Coşan — CV</strong><span>September 2026 · PDF document</span></div><a className="xp-button is-default" href={profile.cv} download>Download CV</a></div>
     <div className="cv-reader-toolbar" aria-label="PDF view controls">
       <button className="xp-button" aria-label="Zoom out" disabled={zoom <= .75 || !document} onClick={() => setZoom(z => Math.max(.75, z - .25))}>−</button>
       <span aria-live="polite">{Math.round(zoom * 100)}%</span>
@@ -123,7 +131,7 @@ export default function CV() {
     </div>
     <div className="cv-pages" ref={scroll} tabIndex={0} aria-label="CV document">
       {!document && !error && <p className="cv-loading" role="status">Opening your copy of my CV…</p>}
-      {error && <div className="cv-fallback" role="alert"><Icon name="document" size={48}/><h2>The preview could not open.</h2><p>You can download the CV or try the preview again.</p><button className="xp-button" onClick={() => setAttempt(a => a + 1)}>Try again</button><a className="xp-button primary-button" href={profile.cv} download>Download PDF</a></div>}
+      {error && <div className="cv-fallback" role="alert"><Icon name="document" size={48}/><h2>The preview could not open.</h2><p>You can download the CV or try the preview again.</p><button className="xp-button" onClick={() => setAttempt(a => a + 1)}>Try again</button><a className="xp-button is-default" href={profile.cv} download>Download PDF</a></div>}
       {document && Array.from({length: document.pdf.numPages}, (_, index) => <Page key={`${attempt}-${index}`} document={document} number={index + 1} width={width} zoom={zoom}/>)}
     </div>
     <a className="cv-open-link" href={profile.cv} target="_blank" rel="noreferrer">Open PDF in a separate tab ↗</a>

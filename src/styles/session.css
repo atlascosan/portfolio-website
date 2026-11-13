@@ -1,0 +1,389 @@
+/* ---- Welcome, log-on and shut-down screens ------------------------------- */
+
+.session {
+  position: absolute;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse 60% 70% at 6% 12%, #9bb8f2 0, #7c9be8 22%, #5a7edc 58%);
+  color: #fff;
+  user-select: none;
+  animation: session-in 0.35s ease-out both;
+}
+
+.session.is-leaving {
+  animation: session-out 0.42s ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes session-in {
+  from { opacity: 0; }
+}
+
+@keyframes session-out {
+  to { opacity: 0; }
+}
+
+.session-bar {
+  position: relative;
+  flex-shrink: 0;
+  height: 13vh;
+  min-height: 56px;
+  max-height: 96px;
+  background: #00309c;
+}
+
+/* The fine lines of light that edge the two bars. */
+.session-bar::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+}
+
+.session-bar-top::after {
+  bottom: -2px;
+  background: linear-gradient(90deg, transparent 4%, #a6bdf3 38%, #fff 50%, #a6bdf3 62%, transparent 96%);
+  opacity: 0.85;
+}
+
+.session-bar-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 4vw;
+  background: linear-gradient(90deg, #3833ac 0%, #00309c 48%);
+}
+
+.session-bar-bottom::after {
+  top: -2px;
+  background: linear-gradient(90deg, transparent 2%, #f99737 34%, #ffd9a8 50%, #f99737 66%, transparent 98%);
+}
+
+.session-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 4vw, 46px);
+  min-height: 0;
+  padding: 16px clamp(16px, 5vw, 60px);
+}
+
+.session-stage > :first-child {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.session-stage > :last-child {
+  flex: 1 1 0;
+}
+
+.session-divider {
+  align-self: stretch;
+  width: 1px;
+  flex: 0 0 1px;
+  margin: 4vh 0;
+  background: linear-gradient(180deg, transparent, #c7d5f6 22%, #c7d5f6 78%, transparent);
+}
+
+.session-welcome {
+  margin: 0;
+  padding-right: 6px;
+  font: italic 500 clamp(44px, 9vw, 74px)/1 var(--font-display);
+  letter-spacing: -1px;
+  text-shadow: 3px 4px 0 rgb(40 70 170 / 0.75);
+  animation: welcome-in 0.7s var(--ease-out) both;
+}
+
+@keyframes welcome-in {
+  from { opacity: 0; transform: translateX(16px); }
+}
+
+.session-message {
+  margin: 0;
+  font: 500 clamp(17px, 2.6vw, 22px) var(--font-title);
+  text-shadow: 1px 1px rgb(0 0 0 / 0.3);
+}
+
+/* ---- Brand lock-up ------------------------------------------------------ */
+
+.session-brand {
+  display: inline-block;
+  text-align: left;
+  text-shadow: 0 1px 2px rgb(24 48 108 / 0.35);
+}
+
+.session-brand img {
+  display: block;
+  margin: 0 0 -4px auto;
+  filter: drop-shadow(1px 3px 2px rgb(25 54 119 / 0.4));
+}
+
+.session-brand-name {
+  margin: 0;
+  font: 600 50px/0.95 Arial, var(--font-title);
+  letter-spacing: -2.4px;
+  white-space: nowrap;
+}
+
+.session-brand-name span {
+  display: inline-block;
+  margin-left: 3px;
+  color: #ee7e30;
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  vertical-align: top;
+}
+
+.session-brand-edition {
+  margin: 1px 0 0 2px;
+  font: 400 18px/1.1 Arial, var(--font-title);
+  letter-spacing: -0.5px;
+}
+
+.session-intro {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+.session-intro > p {
+  margin: 0;
+  font: 500 clamp(14px, 2vw, 18px) var(--font-title);
+}
+
+/* ---- User tile ---------------------------------------------------------- */
+
+.session-user {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+}
+
+.session-avatar {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 3px solid #fff;
+  border-radius: 6px;
+  background: #d5e4f7;
+  box-shadow: 2px 3px 6px rgb(0 0 0 / 0.35);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.session-user-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.session-user-text strong {
+  font: 500 clamp(17px, 2.6vw, 22px) var(--font-title);
+  text-shadow: 1px 1px rgb(0 0 0 / 0.3);
+}
+
+.session-user-text small {
+  color: #dbe6ff;
+  font-size: 11px;
+}
+
+.session-user-button {
+  padding: 9px 22px 9px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  flex: 0 1 auto !important;
+  transition: background 0.2s;
+}
+
+.session-user-button:hover,
+.session-user-button:focus-visible {
+  border-color: rgb(255 255 255 / 0.22);
+  background: linear-gradient(90deg, #00309c 0%, rgb(0 48 156 / 0.55) 60%, transparent);
+  outline: 0;
+}
+
+.session-user-button:hover .session-avatar,
+.session-user-button:focus-visible .session-avatar {
+  border-color: #ffcc00;
+}
+
+.session-stage > .session-user-button:last-child {
+  margin-right: auto;
+}
+
+.session-turn-off {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #fff;
+  font: 500 15px var(--font-title);
+  cursor: pointer;
+}
+
+.session-turn-off:hover {
+  text-decoration: underline;
+}
+
+.session-turn-off:focus-visible,
+.session-user-button:focus-visible {
+  outline: 1px dotted #fff;
+  outline-offset: 2px;
+}
+
+.session-hint {
+  max-width: 300px;
+  margin: 0;
+  color: #dfe8ff;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: right;
+}
+
+/* ---- Powered off -------------------------------------------------------- */
+
+.power-off {
+  position: absolute;
+  inset: 0;
+  z-index: 20000;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #f0a23a;
+  text-align: center;
+}
+
+/* A CRT giving up: the picture collapses to a line, then to a point. */
+.power-off-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: crt-off 0.62s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes crt-off {
+  0% { transform: scale(1, 1); opacity: 0.9; }
+  45% { transform: scale(1, 0.004); opacity: 1; }
+  80% { transform: scale(0.004, 0.004); opacity: 1; }
+  100% { transform: scale(0, 0); opacity: 0; }
+}
+
+.power-off-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  padding: 20px;
+  animation: session-in 0.8s ease-out 0.7s both;
+}
+
+.power-off-content p {
+  margin: 0;
+  font: 500 clamp(19px, 3.4vw, 27px)/1.35 var(--font-title);
+}
+
+.power-off-content small {
+  color: #7d6a4d;
+  font-size: 11px;
+}
+
+.power-button {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: 1px solid #3a3a3a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3b3b3b, #131313 70%);
+  box-shadow: 0 0 0 4px #0c0c0c, 0 0 0 5px #2a2a2a, 0 0 22px rgb(240 162 58 / 0.18);
+  cursor: pointer;
+  animation: power-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes power-breathe {
+  50% { box-shadow: 0 0 0 4px #0c0c0c, 0 0 0 5px #2a2a2a, 0 0 30px rgb(240 162 58 / 0.42); }
+}
+
+.power-button span {
+  position: absolute;
+  inset: 30%;
+  border: 2.5px solid #f0a23a;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+.power-button span::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: calc(50% - 1.25px);
+  width: 2.5px;
+  height: 70%;
+  background: #f0a23a;
+}
+
+.power-button:hover {
+  filter: brightness(1.35);
+}
+
+.power-button:focus-visible {
+  outline: 1px dotted #f0a23a;
+  outline-offset: 8px;
+}
+
+/* ---- Screen saver ------------------------------------------------------- */
+
+.screensaver {
+  position: absolute;
+  inset: 0;
+  z-index: 20000;
+  background: #000;
+  cursor: none;
+  animation: session-in 0.6s ease-out both;
+}
+
+.screensaver-logo {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #fff;
+  transform: translate(-50%, -50%);
+  animation: saver-drift 4.2s ease-in-out both;
+}
+
+.screensaver-logo span {
+  margin-top: -6px;
+  font: 600 34px/1 Arial, var(--font-title);
+  letter-spacing: -1.6px;
+}
+
+.screensaver-logo i {
+  margin-left: 2px;
+  color: #ee7e30;
+  font-size: 19px;
+  font-style: normal;
+  vertical-align: top;
+}
+
+@keyframes saver-drift {
+  0%, 100% { opacity: 0; }
+  18%, 80% { opacity: 1; }
+}

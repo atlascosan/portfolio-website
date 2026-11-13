@@ -1,0 +1,14 @@
+/*
+ * Atlas xp — stylesheet entry point.
+ * Order matters: tokens and base first, then the shell from the outside in,
+ * then application content, then the responsive overrides.
+ */
+@import './tokens.css';
+@import './base.css';
+@import './desktop.css';
+@import './window.css';
+@import './taskbar.css';
+@import './session.css';
+@import './explorer.css';
+@import './apps.css';
+@import './responsive.css';

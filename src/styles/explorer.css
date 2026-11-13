@@ -1,0 +1,526 @@
+/* ---- Explorer layout ---------------------------------------------------- */
+
+.explorer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.explorer-main {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  background: #fff;
+}
+
+.explorer-main.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.explorer-content {
+  min-width: 0;
+  padding: 22px 26px 26px;
+  overflow: auto;
+  animation: panel-in 0.3s ease-out;
+}
+
+/* ---- Task pane ---------------------------------------------------------- */
+
+.task-pane {
+  padding: 12px 12px 4px;
+  overflow: auto;
+  background: linear-gradient(180deg, #7ba2e7, #6375d6);
+  user-select: none;
+}
+
+.pane-section {
+  margin-bottom: 14px;
+}
+
+.pane-section h3 {
+  margin: 0;
+}
+
+.pane-section h3 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 25px;
+  padding: 0 4px 0 12px;
+  border: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(90deg, #fff, #c6d3f7);
+  color: var(--link);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pane-section h3 button:hover {
+  color: #428eff;
+}
+
+/* The round double-chevron that folds a section away. */
+.pane-section h3 i {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #c6d3f7, 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.pane-section h3 i::before,
+.pane-section h3 i::after {
+  content: "";
+  position: absolute;
+  left: 5.5px;
+  width: 5px;
+  height: 5px;
+  border-top: 1.5px solid #215dc6;
+  border-left: 1.5px solid #215dc6;
+  transform: rotate(45deg);
+}
+
+.pane-section h3 i::before { top: 5px; }
+.pane-section h3 i::after { top: 9px; }
+
+.pane-section.is-collapsed h3 i {
+  transform: rotate(180deg);
+}
+
+.pane-section.is-collapsed h3 button {
+  border-radius: 4px;
+}
+
+.pane-section-body {
+  padding: 9px 12px 10px;
+  border: 1px solid #fff;
+  border-top: 0;
+  background: #d6dff7;
+}
+
+.pane-section-body button,
+.pane-section-body a {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  line-height: 1.45;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pane-section-body button:hover,
+.pane-section-body a:hover {
+  color: #428eff;
+  text-decoration: underline;
+}
+
+.pane-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ---- Folder header and groups ------------------------------------------- */
+
+.folder-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.folder-header h1,
+.case-study > h1,
+.letter h1 {
+  margin: 0 0 7px;
+  color: var(--heading);
+  font: 700 25px/1.2 var(--font-title);
+  letter-spacing: -0.4px;
+}
+
+.folder-header p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.group-heading {
+  position: relative;
+  margin: 20px 0 10px;
+  padding-bottom: 5px;
+  color: #000;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.group-heading::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #70bfff, rgb(112 191 255 / 0) 78%);
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.filter-field input {
+  flex: 1;
+  min-width: 0;
+  max-width: 330px;
+  height: 22px;
+  padding: 2px 5px;
+}
+
+.empty-state {
+  padding: 18px 0;
+  color: var(--ink-soft);
+}
+
+/* ---- Tiles -------------------------------------------------------------- */
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+
+.tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 9px 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #000;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.tile .xp-icon {
+  transition: transform 0.25s var(--ease-out);
+}
+
+.tile:hover {
+  border-color: #b9d0f2;
+  background: #f1f6ff;
+}
+
+.tile:hover .xp-icon {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.tile:active,
+.tile:focus-visible {
+  border-color: #1f4f9c;
+  background: var(--highlight);
+  color: #fff;
+  outline: 0;
+}
+
+.tile:active small,
+.tile:focus-visible small,
+.tile:active .tile-text > span,
+.tile:focus-visible .tile-text > span {
+  color: #e4edfb;
+}
+
+.tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tile-text strong {
+  font: 700 14px/1.2 var(--font-title);
+}
+
+.tile-text small {
+  color: var(--ink-faint);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.tile-text > span {
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.tag-row i {
+  padding: 2px 5px 3px;
+  border: 1px solid #cfdaea;
+  background: #f3f6fb;
+  color: #476289;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+/* ---- Case study --------------------------------------------------------- */
+
+.case-lead {
+  margin-bottom: 10px;
+  color: var(--ink-soft);
+  font: 400 14px/1.5 var(--font-title);
+}
+
+.case-study .tab-strip {
+  margin-top: 20px;
+}
+
+.tab-panel {
+  padding: 4px 16px 14px;
+  border: 1px solid #919b9c;
+  background: linear-gradient(180deg, #fcfcfe, #f7f6f1);
+  animation: panel-in 0.25s ease-out;
+}
+
+.tab-panel h2 {
+  margin: 14px 0 6px;
+  color: var(--heading);
+  font: 700 14px var(--font-title);
+}
+
+.tab-panel p,
+.check-list {
+  max-width: 68ch;
+  color: #3d4654;
+  line-height: 1.75;
+}
+
+.tab-panel p {
+  margin-bottom: 0;
+}
+
+.check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-list li {
+  position: relative;
+  margin-bottom: 4px;
+  padding-left: 19px;
+}
+
+.check-list li::before {
+  content: "";
+  position: absolute;
+  top: 0.38em;
+  left: 2px;
+  width: 9px;
+  height: 5px;
+  border-bottom: 2px solid var(--positive);
+  border-left: 2px solid var(--positive);
+  transform: rotate(-45deg);
+}
+
+.case-figure {
+  margin: 14px 0 0;
+}
+
+.case-figure img {
+  display: block;
+  width: 100%;
+  border: 1px solid #cbd7e6;
+}
+
+.case-figure figcaption {
+  padding-top: 7px;
+  color: var(--ink-faint);
+}
+
+.case-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+/* ---- Pipeline diagram --------------------------------------------------- */
+
+.pipeline {
+  display: flex;
+  gap: 34px;
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline li {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 9px 9px;
+  border: 1px solid #9db4d6;
+  border-top: 3px solid var(--highlight);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff, #edf2fa);
+  box-shadow: 0 1px 2px rgb(27 52 89 / 0.14);
+  animation: stage-in 0.5s var(--ease-out) both;
+  animation-delay: calc(var(--step) * 110ms);
+}
+
+@keyframes stage-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.pipeline-index {
+  color: #7f97bd;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.pipeline strong {
+  color: var(--heading);
+  line-height: 1.4;
+}
+
+/* Marching dashes between stages: data on its way to the next step. */
+.pipeline li + li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -31px;
+  width: 22px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--highlight) 0 5px, transparent 5px 9px);
+  animation: flow 0.7s linear infinite;
+}
+
+.pipeline li + li::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3px);
+  left: -9px;
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent var(--highlight);
+}
+
+@keyframes flow {
+  to { background-position: 9px 0; }
+}
+
+/* ---- Timeline ----------------------------------------------------------- */
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-entry {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  padding-bottom: 4px;
+}
+
+.logo-plate {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 66px;
+  margin-top: 2px;
+  padding: 8px;
+  border: 1px solid #dfe4ec;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(27 52 89 / 0.08);
+}
+
+.logo-plate.is-dark {
+  border-color: #183046;
+  background: #183046;
+}
+
+.logo-plate img:not(.xp-icon) {
+  max-width: 86px;
+  max-height: 48px;
+  object-fit: contain;
+}
+
+/* The rule that threads the entries together, with a node per entry. */
+.timeline-text {
+  position: relative;
+  padding: 0 0 18px 18px;
+  border-left: 1px solid #c8d4e6;
+}
+
+.timeline-entry:last-child .timeline-text {
+  border-left-color: transparent;
+}
+
+.timeline-text::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: -4.5px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #7f9db9;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.is-current .timeline-text::before {
+  border-color: var(--positive);
+  background: var(--positive);
+  box-shadow: 0 0 0 3px rgb(47 158 56 / 0.18);
+}
+
+.timeline-text h3 {
+  margin: 0 0 3px;
+  color: var(--heading);
+  font: 700 15px/1.25 var(--font-title);
+}
+
+.timeline-text p {
+  max-width: 66ch;
+  margin: 7px 0 0;
+  color: #48515f;
+}
+
+.timeline-text .timeline-role {
+  margin: 0;
+  color: #23364f;
+  font-weight: 700;
+}
+
+.timeline-text .timeline-dates {
+  margin: 4px 0 0;
+  color: var(--ink-faint);
+}

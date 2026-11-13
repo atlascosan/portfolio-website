@@ -43,3 +43,7 @@ The CV viewer uses [Mozilla PDF.js](https://mozilla.github.io/pdf.js/), loaded l
 
 `atlas-deha-cosan-cv.pdf` is the CV supplied by Atlas. Project screenshot placeholders are CSS layouts; they make no claim to depict working project screens. Replace them with genuine screenshots through `src/data/portfolio.ts`.
 
+
+## Optimisation
+
+The XP icons are stored at 128 × 128 px (the boot logo at 260 px wide), downsampled from the originals listed above with high-quality bicubic filtering. They are never shown larger than 58 CSS px, so this covers 2× displays at roughly a quarter of the original download size. `og.jpg` is a screenshot of this site.

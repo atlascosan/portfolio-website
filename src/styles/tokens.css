@@ -1,0 +1,56 @@
+/* Bitmap UI face from 98.css (MIT). It is drawn for 11px and stays crisp at that size and its multiples. */
+@font-face {
+  font-family: "Pixelated MS Sans Serif";
+  src: url('/assets/fonts/ms-sans-serif.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pixelated MS Sans Serif";
+  src: url('/assets/fonts/ms-sans-serif-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Type. Small interface text is the bitmap face; title bars and headings
+     use the smoothed faces XP itself used at those sizes. */
+  --font-ui: "Pixelated MS Sans Serif", Tahoma, "MS Sans Serif", "Segoe UI", sans-serif;
+  --font-title: "Trebuchet MS", "Lucida Grande", "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Franklin Gothic Medium", "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  --font-mono: "Lucida Console", Consolas, "Courier New", monospace;
+  --text-ui: 11px;
+
+  /* Luna (blue) palette. */
+  --face: #ece9d8;
+  --face-light: #f7f6f0;
+  --face-shadow: #aca899;
+  --highlight: #316ac5;
+  --highlight-soft: #c1d2ee;
+  --frame: #0855dd;
+  --frame-inactive: #7a96df;
+  --control-border: #003c74;
+  --field-border: #7f9db9;
+  --ink: #1c1c1c;
+  --ink-soft: #55606e;
+  --ink-faint: #7b8492;
+  --heading: #1b3459;
+  --link: #215dc6;
+  --rule: #d8dde6;
+  --positive: #2f9e38;
+
+  /* Geometry. */
+  --taskbar-height: 30px;
+
+  /* Motion. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.2, 1);
+
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  font-synthesis: none;
+  color: var(--ink);
+}

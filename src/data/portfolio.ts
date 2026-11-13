@@ -9,6 +9,14 @@ export const profile = {
   intro: 'I’m a Computer Science & Engineering student at Sabancı University, building backend systems and practical AI tools. I enjoy turning complicated workflows into software that people can actually use.',
 };
 
+/** Facts about the site itself. */
+export const site = {
+  url: 'https://atlascosan.com',
+  repository: 'https://github.com/atlascosan/portfolio-website',
+  /** Shown in the Command Prompt banner and in System Properties. */
+  version: '2026.11',
+};
+
 export type Project = {
   id: string; title: string; shortTitle: string; category: string; summary: string;
   technologies: string[]; problem: string; contribution: string; workflow: string[];
@@ -79,7 +87,7 @@ export const education = [
 ];
 
 export const training = [
-  { organization: 'Commencis', role: 'Spring Boot Development Camp 2026', dates: 'September – October 2026 · In progress', logo: 'commencis', description: 'Nine weeks of hands-on training in Spring Boot and RESTful web services.' },
+  { organization: 'Commencis', role: 'Spring Boot Development Camp 2026', dates: 'September – November 2026 · Completed', logo: 'commencis', description: 'Completed nine weeks of hands-on training in Spring Boot and RESTful web services.' },
   { organization: 'DeepLearning.AI', role: 'Supervised Machine Learning: Regression and Classification', dates: 'Completed · 33 hours', logo: 'deeplearning-ai', description: 'Machine learning foundations with supervised regression and classification.' },
 ];
 

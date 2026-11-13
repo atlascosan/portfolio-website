@@ -1,36 +1,57 @@
-import { desktopConfig } from '../data/desktop';
+/**
+ * The boot splash is plain HTML and CSS inside index.html, so it paints before
+ * any script has loaded. This module only decides when to lift it — and puts
+ * it back for a restart.
+ */
 
-/** Release the initial HTML splash once the desktop is mounted and ready to paint. */
-export function prepareDesktopSplash(reducedMotion: boolean) {
-  if (!document.getElementById('xp-splash')) return () => {};
-  document.documentElement.classList.toggle('xp-splash-reduced-motion', reducedMotion);
-  const started = performance.getEntriesByName('atlas-splash-start')[0]?.startTime ?? performance.now();
+const SPLASH_CLASS = 'xp-starting';
+const REDUCED_CLASS = 'xp-splash-reduced-motion';
+const START_MARK = 'atlas-splash-start';
+/** A slow font must not hold an otherwise working desktop hostage. */
+const FONT_DEADLINE_MS = 2000;
+
+function splashStartedAt(): number {
+  const marks = performance.getEntriesByName(START_MARK);
+  return marks.length ? marks[marks.length - 1].startTime : performance.now();
+}
+
+/** Cover the page with the boot splash again (used by Restart and power-on). */
+export function showSplash() {
+  performance.mark(START_MARK);
+  document.documentElement.classList.add(SPLASH_CLASS);
+}
+
+/**
+ * Lift the splash once fonts are ready and it has been visible for at least
+ * `minimumMs`. Returns a cancel function for effect clean-up.
+ */
+export function releaseSplash(options: { minimumMs: number; reducedMotion: boolean; onReleased: () => void }): () => void {
+  const root = document.documentElement;
+  if (!root.classList.contains(SPLASH_CLASS)) {
+    options.onReleased();
+    return () => {};
+  }
+  root.classList.toggle(REDUCED_CLASS, options.reducedMotion);
   let cancelled = false;
   let delay = 0;
   let deadline = 0;
-  let frame = 0;
-  const wallpaper = new Image();
-  const wallpaperReady = new Promise<void>(resolve => {
-    wallpaper.onload = wallpaper.onerror = () => resolve();
-    wallpaper.src = desktopConfig.wallpaper;
-  });
-  // Keep a slow image/font request from holding an otherwise working desktop.
-  const warmupDeadline = new Promise<void>(resolve => {deadline = window.setTimeout(resolve, 2000);});
-  void Promise.race([Promise.all([wallpaperReady, document.fonts.ready]), warmupDeadline]).then(() => {
+  const fontDeadline = new Promise<void>(resolve => { deadline = window.setTimeout(resolve, FONT_DEADLINE_MS); });
+  void Promise.race([document.fonts.ready, fontDeadline]).then(() => {
     if (cancelled) return;
     window.clearTimeout(deadline);
+    const remaining = Math.max(0, options.minimumMs - (performance.now() - splashStartedAt()));
+    // A timer, not an animation frame: frames stop in background tabs, and a
+    // desktop opened in one should be ready by the time it is looked at.
     delay = window.setTimeout(() => {
-      frame = requestAnimationFrame(() => {
-        if (cancelled) return;
-        document.documentElement.classList.remove('xp-starting', 'xp-splash-reduced-motion');
-        document.getElementById('xp-splash')?.remove();
-        performance.mark('atlas-desktop-visible');
-      });
-    }, Math.max(0, 1000 - (performance.now() - started)));
+      if (cancelled) return;
+      root.classList.remove(SPLASH_CLASS, REDUCED_CLASS);
+      performance.mark('atlas-desktop-visible');
+      options.onReleased();
+    }, remaining);
   });
   return () => {
     cancelled = true;
-    window.clearTimeout(delay); window.clearTimeout(deadline); cancelAnimationFrame(frame);
-    wallpaper.onload = wallpaper.onerror = null;
+    window.clearTimeout(delay);
+    window.clearTimeout(deadline);
   };
 }
