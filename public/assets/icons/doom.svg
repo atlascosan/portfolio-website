@@ -9,7 +9,7 @@
     <rect x="4" y="4" width="40" height="40" rx="5" fill="url(#plate)" stroke="#16120f"/>
     <rect x="6" y="6" width="36" height="36" rx="3.5" fill="none" stroke="#8a8077" stroke-opacity=".55"/>
     <g fill="#8d8379" stroke="#1d1814" stroke-width=".6"><circle cx="9.5" cy="9.5" r="1.5"/><circle cx="38.5" cy="9.5" r="1.5"/><circle cx="9.5" cy="38.5" r="1.5"/><circle cx="38.5" cy="38.5" r="1.5"/></g>
-    <path filter="url(#glow)" d="M14 36 17 12h20l-1.6 5.6H23.2l-.8 4.4h10.8l-1.5 5.4h-10.2L19.6 36z" fill="url(#fire)" stroke="#5a0703" stroke-width=".8" stroke-linejoin="round"/>
+    <path filter="url(#glow)" d="M13.5 36 17 12h11.5c6.3 0 9.6 3.6 8.6 9.6l-.6 3.6C35.4 31.8 31.2 36 24.8 36zm7.1-5.6h3.9c2.7 0 4.3-1.6 4.8-4.4l.5-3c.5-2.8-.5-4.4-3.2-4.4h-3.8z" fill-rule="evenodd" fill="url(#fire)" stroke="#5a0703" stroke-width=".8" stroke-linejoin="round"/>
     <path d="M17.6 13.4h17.6" stroke="#fff6c2" stroke-opacity=".7" stroke-width=".8"/>
   </g>
 </svg>

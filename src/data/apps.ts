@@ -18,7 +18,7 @@ export const apps: Record<string, AppDefinition> = {
   minesweeper: { title: 'Minesweeper', icon: 'minesweeper', width: 348, height: 560 },
   solitaire: { title: 'Solitaire', icon: 'solitaire.svg', width: 640, height: 520 },
   chess: { title: 'Chess', icon: 'chess.svg', width: 700, height: 600 },
-  doom: { title: 'Freedoom', icon: 'doom.svg', width: 680, height: 580 },
+  doom: { title: 'Doom', icon: 'doom.svg', width: 680, height: 580 },
   chat: { title: 'atlascosan26 — Conversation', icon: 'msn', width: 470, height: 520 },
   settings: { title: 'Display Properties', icon: 'computer', width: 440, height: 560 },
 };
@@ -39,7 +39,7 @@ export const desktopApps: { id: AppId; label: string; icon: string }[] = [
 export const desktopGames: { id: AppId; label: string; icon: string }[] = [
   { id: 'solitaire', label: 'Solitaire', icon: 'solitaire.svg' },
   { id: 'chess', label: 'Chess', icon: 'chess.svg' },
-  { id: 'doom', label: 'Freedoom', icon: 'doom.svg' },
+  { id: 'doom', label: 'Doom', icon: 'doom.svg' },
   { id: 'minesweeper', label: 'Minesweeper', icon: 'minesweeper' },
 ];
 

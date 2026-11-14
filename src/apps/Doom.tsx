@@ -42,7 +42,7 @@ function isExit(error: unknown): boolean {
 }
 
 /**
- * Freedoom, running on the Doom engine compiled to WebAssembly.
+ * Doom: the original engine compiled to WebAssembly, playing Freedoom's free levels.
  * The window drives the engine's loop, feeds it keys only while it has
  * focus, pauses when it loses focus, and plays its sound effects.
  */
@@ -116,7 +116,7 @@ export default function Doom() {
         setPhase('quit');
         return;
       }
-      setError(reason instanceof Error ? reason.message : 'Freedoom could not start.');
+      setError(reason instanceof Error ? reason.message : 'Doom could not start.');
       setPhase('error');
     }
   }
@@ -154,7 +154,7 @@ export default function Doom() {
         releaseAll();
         if (isExit(reason)) setPhase('quit');
         else {
-          setError(reason instanceof Error ? reason.message : 'Freedoom stopped unexpectedly.');
+          setError(reason instanceof Error ? reason.message : 'Doom stopped unexpectedly.');
           setPhase('error');
         }
         return;
@@ -207,7 +207,7 @@ export default function Doom() {
 
   return (
     <div className="doom">
-      <nav className="menu-bar" aria-label="Freedoom menu">
+      <nav className="menu-bar" aria-label="Doom menu">
         <div className="menu-bar-item"><button aria-pressed={!muted} onClick={() => setMuted(current => !current)}>Sound: {muted ? 'Off' : 'On'}</button></div>
         <div className="menu-bar-item"><button disabled={phase !== 'running'} onClick={() => { surface.current?.focus(); press(DOOM_KEYS.escape, true); press(DOOM_KEYS.escape, false); }}>Menu (Esc)</button></div>
         <div className="menu-bar-item"><button onClick={() => close('doom')}>Exit</button></div>
@@ -217,7 +217,7 @@ export default function Doom() {
         className="doom-surface"
         tabIndex={0}
         role="application"
-        aria-label="Freedoom game. Click to play; arrow keys or WASD move, Ctrl fires, Space uses."
+        aria-label="Doom. Click to play; arrow keys or WASD move, Ctrl fires, Space uses."
         onKeyDown={event => onKey(event, true)}
         onKeyUp={event => onKey(event, false)}
         onFocus={() => { setFocused(true); audio.current?.resume(); }}
@@ -253,8 +253,8 @@ export default function Doom() {
 
         {phase === 'intro' && (
           <div className="doom-intro">
-            <h2>FREEDOOM <span>Phase 1</span></h2>
-            <p>The Doom engine, compiled to WebAssembly, running Freedoom: a free, open-source game made for it.</p>
+            <h2>DOOM <span>Freedoom · Phase 1</span></h2>
+            <p>The original Doom engine, compiled to WebAssembly, playing the levels of Freedoom, a free and open-source episode made for it.</p>
             <dl className="doom-controls">
               <dt>Move</dt><dd>Arrow keys or W A S D</dd>
               <dt>Fire</dt><dd>Ctrl, F or left click</dd>
@@ -270,7 +270,7 @@ export default function Doom() {
 
         {phase === 'loading' && (
           <div className="doom-intro" role="status">
-            <h2>Loading Freedoom…</h2>
+            <h2>Loading Doom…</h2>
             <div className="progress" aria-label="Download progress" aria-valuenow={Math.round(progress * 100)} role="progressbar">
               <span style={{ width: `${progress * 100}%` }} />
             </div>
@@ -280,7 +280,7 @@ export default function Doom() {
 
         {(phase === 'quit' || phase === 'error') && (
           <div className="doom-intro" role="status">
-            <h2>{phase === 'quit' ? 'Thanks for playing.' : 'Freedoom stopped.'}</h2>
+            <h2>{phase === 'quit' ? 'Thanks for playing.' : 'Doom stopped.'}</h2>
             {error && <p>{error}</p>}
             <div className="doom-buttons">
               <button className="xp-button is-default" onClick={() => void start()}>Play again</button>
@@ -290,7 +290,7 @@ export default function Doom() {
         )}
       </div>
       <footer className="status-bar">
-        <span>{phase === 'running' ? (focused ? 'Playing — Esc opens the menu' : 'Paused') : 'Freedoom · Doom engine (doomgeneric)'}</span>
+        <span>{phase === 'running' ? (focused ? 'Playing — Esc opens the menu' : 'Paused') : 'Doom engine (doomgeneric) · Freedoom levels'}</span>
         <span>GPL · BSD</span>
       </footer>
     </div>

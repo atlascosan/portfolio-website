@@ -30,7 +30,7 @@ const HELP = [
   '  wallpaper <name> auto | dawn | day | golden | dusk | night | photo',
   '  sound on|off     Switch interface sounds',
   '  crt on|off       Switch the CRT monitor effect',
-  '  chess, solitaire, minesweeper, doom   Play a game',
+  '  doom, chess, solitaire, minesweeper   Play a game',
   '  chat             Talk to atlascosan26 on MSN',
   '  date, time, ver, whoami, echo <text>',
   '  cls              Clear the screen',

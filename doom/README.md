@@ -1,6 +1,6 @@
-# Freedoom on the Atlas xp desktop
+# Doom on the Atlas xp desktop
 
-The **Freedoom** window runs the original Doom engine, compiled to WebAssembly from
+The **Doom** window runs the original Doom engine, compiled to WebAssembly from
 [doomgeneric](https://github.com/ozkl/doomgeneric) (GPL-2.0), with the game data from
 [Freedoom](https://freedoom.github.io/) Phase 1 (BSD-3-Clause), a free, open-source game made for the
 Doom engine. No commercial Doom data is used.
