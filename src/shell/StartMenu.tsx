@@ -52,7 +52,8 @@ export default function StartMenu({ onOpen, onDismiss, onHelp, onLogOff, onPower
             <div className="start-separator" />
             <button onClick={() => onOpen('msn')}><Icon name="msn" size={32} /><span>MSN Messenger</span></button>
             <button onClick={() => onOpen('terminal')}><Icon name="terminal" size={32} /><span>Command Prompt</span></button>
-            <button onClick={() => onOpen('minesweeper')}><Icon name="minesweeper" size={32} /><span>Minesweeper</span></button>
+            <button onClick={() => onOpen('solitaire')}><Icon name="solitaire.svg" size={32} /><span>Solitaire</span></button>
+            <button onClick={() => onOpen('chess')}><Icon name="chess.svg" size={32} /><span>Chess<small>Play Atlas at 12, 15 or 22</small></span></button>
             <a href={profile.github} target="_blank" rel="noreferrer"><Icon name="folder" size={32} /><span>My GitHub<small>github.com/atlascosan</small></span></a>
             <div className="start-spacer" />
             <div className="start-separator" />

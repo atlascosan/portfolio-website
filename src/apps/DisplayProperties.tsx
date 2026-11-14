@@ -86,6 +86,11 @@ export default function DisplayProperties() {
         </>}
         {tab === 'Effects' && <>
           <fieldset className="group-box">
+            <legend>Monitor</legend>
+            <label className="check-row"><input type="checkbox" checked={settings.crt} onChange={event => updateSettings({ crt: event.target.checked })} />CRT monitor effect</label>
+            <p className="dialog-note">Scan lines and curved glass over the whole screen, like a monitor from 2001.</p>
+          </fieldset>
+          <fieldset className="group-box">
             <legend>Sound</legend>
             <label className="check-row"><input type="checkbox" checked={settings.sound} onChange={event => setSound(event.target.checked)} />Play interface sounds</label>
             <p className="dialog-note">Every sound is synthesised in your browser; nothing is downloaded. Off by default.</p>

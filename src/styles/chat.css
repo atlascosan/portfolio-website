@@ -1,0 +1,318 @@
+/* ---- MSN contact list additions --------------------------------------------- */
+
+.msn-contact + .msn-contact {
+  margin-top: 4px;
+}
+
+.msn-contact.is-online {
+  border-color: #9fc78f;
+}
+
+.msn-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b5f59d, #2fa72b);
+  box-shadow: 0 0 0 1px #1f7c1c;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Conversation window ------------------------------------------------------- */
+
+.chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: linear-gradient(180deg, #e3edf9, #f6f9fd 160px);
+}
+
+.chat-to {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid #a8bfd9;
+  background: linear-gradient(180deg, #fff, #dbe6f3);
+}
+
+.chat-to > span:first-child {
+  color: #5c7699;
+}
+
+.chat-to strong {
+  color: #1f3c66;
+}
+
+.chat-to em {
+  overflow: hidden;
+  color: #5d6f88;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #3f8a36;
+}
+
+.chat-presence i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b5f59d, #2fa72b);
+  box-shadow: 0 0 0 1px #1f7c1c;
+}
+
+.chat-presence:not(.is-online) {
+  color: #8a8a8a;
+}
+
+.chat-presence:not(.is-online) i {
+  background: #b5b5b5;
+  box-shadow: 0 0 0 1px #7a7a7a;
+}
+
+.chat-disclosure {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid #e3d48e;
+  background: #fffbe0;
+  color: #5b5233;
+  line-height: 1.5;
+}
+
+.chat-disclosure .balloon-info {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.chat-main {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 8px 0;
+}
+
+.chat-log {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid #91a9c7;
+  background: #fff;
+  user-select: text;
+}
+
+.chat-line {
+  margin-bottom: 6px;
+  animation: stage-in 0.25s var(--ease-out);
+}
+
+.chat-says {
+  display: block;
+  margin-top: 4px;
+  color: #7a8597;
+}
+
+.chat-line p {
+  margin: 1px 0 0 12px;
+  color: #000;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* His lines in MSN's default font, a soft dark blue; yours in black. */
+.chat-line.from-atlas p {
+  color: #1b2fa8;
+  font-family: "Comic Sans MS", "Comic Neue", var(--font-ui);
+}
+
+.emoticon {
+  display: inline-block;
+  margin: 0 1px;
+  font-size: 15px;
+  line-height: 1;
+  vertical-align: -2px;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+
+.chat-system {
+  margin: 6px 0;
+  color: #6b6b6b;
+  white-space: pre-wrap;
+}
+
+.chat-system.is-nudge {
+  color: #b44d00;
+  font-weight: 700;
+}
+
+/* Three dots while he types. */
+.chat-typing {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 0 12px;
+}
+
+.chat-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8aa0c4;
+  animation: typing 1s ease-in-out infinite;
+}
+
+.chat-typing span:nth-child(2) { animation-delay: 0.15s; }
+.chat-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typing {
+  0%, 60%, 100% { opacity: 0.35; transform: none; }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+.chat-pictures {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 0 0 auto;
+}
+
+.display-picture {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 1px solid #8eaad0;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #fff, #cfe0f4);
+  box-shadow: inset 0 0 0 3px #fff, 0 1px 3px rgb(40 80 140 / 0.25);
+}
+
+.display-picture.is-you {
+  width: 76px;
+  height: 76px;
+  align-self: flex-end;
+}
+
+.chat-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin: 8px 8px 0;
+  padding: 2px 4px;
+  border: 1px solid #91a9c7;
+  border-bottom: 0;
+  background: linear-gradient(180deg, #f7faff, #dbe6f5);
+}
+
+.chat-tools button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #2c4a75;
+}
+
+.chat-tools button:hover:not(:disabled) {
+  border-color: #9ab4d6;
+  background: #fff;
+}
+
+.chat-tools > .chat-picker-wrap > button i {
+  border-style: solid;
+  border-width: 3px 3px 0;
+  border-color: #2c4a75 transparent transparent;
+}
+
+.chat-picker-wrap {
+  position: relative;
+}
+
+.chat-picker {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(6, 28px);
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #7f9db9;
+  background: #fff;
+  box-shadow: 2px 2px 6px rgb(0 0 0 / 0.3);
+  animation: menu-in 0.12s ease-out;
+}
+
+.chat-picker button {
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.chat-remaining {
+  margin-left: auto;
+  color: #8a5a00;
+}
+
+.chat-compose {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  margin: 0 8px 8px;
+}
+
+.chat-compose textarea {
+  flex: 1;
+  height: 58px;
+  padding: 6px 7px;
+  border-color: #91a9c7;
+  resize: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.chat-compose textarea:focus {
+  border-color: #3b74c4;
+  outline: 0;
+  box-shadow: 0 0 0 1px #9ec0ec;
+}
+
+.chat-compose .xp-button {
+  min-width: 62px;
+  height: 58px;
+}
+
+@container window (max-width: 430px) {
+  .chat-pictures,
+  .chat-to em {
+    display: none;
+  }
+}

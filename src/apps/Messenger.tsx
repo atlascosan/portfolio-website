@@ -14,7 +14,7 @@ const MAXIMUM_LENGTH = 4000;
  * the message by email; nothing here pretends to be a live chat.
  */
 export default function Messenger() {
-  const { nudge } = useDesktop();
+  const { nudge, open } = useDesktop();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -85,9 +85,12 @@ export default function Messenger() {
         </div>
       </div>
       <div className="msn-contacts">
-        <span>Contacts (1)</span>
+        <span>Online (2)</span>
         <button onClick={() => setShowForm(current => !current)} aria-expanded={showForm} aria-label={showForm ? 'Hide the message form' : 'Show the message form'}><i aria-hidden="true" /></button>
       </div>
+      <button className="msn-contact is-online" onClick={() => open('chat')}>
+        <i className="msn-dot" aria-hidden="true" /><span>atlascosan26 <small>~*~ chess n beats ~*~ (AI, from 2006)</small></span><span aria-hidden="true">›</span>
+      </button>
       <button className="msn-contact" onClick={() => setShowForm(true)}>
         <Icon name="msn" size={22} /><span>{profile.name} <small>(Leave a message)</small></span><span aria-hidden="true">›</span>
       </button>

@@ -1,0 +1,175 @@
+/**
+ * The conversation with atlascosan26.
+ *
+ * It lives in a tiny store outside React, so closing the chat window and
+ * opening it again keeps the conversation for the rest of the visit. The
+ * scripted parts (his opening lines, nudges, signing off) never call the
+ * model; only real visitor messages do.
+ */
+
+export type Speaker = 'atlas' | 'you' | 'system';
+export type Line = { id: number; from: Speaker; text: string; at: number; nudge?: boolean };
+export type Presence = 'online' | 'offline' | 'signed-out';
+
+type State = { lines: Line[]; typing: boolean; presence: Presence; sent: number; opened: boolean; busy: boolean };
+
+/** Visitor messages per visit before he has to get off the phone line. */
+export const MAX_MESSAGES = 30;
+
+const OPENINGS = [
+  ['heyyy :D', 'who is this? did u get my addy from my myspace lol'],
+  ['omg hiii', 'sorry was playing cs xD whos this?'],
+  ['hey :)', 'do i know u from school or from chess club? :P'],
+  ['yooo', 'ur the one who added me right? :D'],
+];
+
+const NUDGE_REPLIES = ['omg stop nudging me xD', 'ok ok im here lol', 'NUDGE WAR :@', 'my whole screen shook lol'];
+const IDLE_LINES = ['u there? :P', 'hellooo?? lol'];
+const SIGN_OFF = ['gtg my mum needs the phone line :(', 'bye!! add me on myspace :D'];
+
+let state: State = { lines: [], typing: false, presence: 'online', sent: 0, opened: false, busy: false };
+let nextId = 1;
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  for (const listener of listeners) listener();
+}
+
+export const chatStore = {
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  get: () => state,
+};
+
+const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+const pause = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
+
+function push(from: Speaker, text: string, nudge = false) {
+  set({ lines: [...state.lines, { id: nextId++, from, text, at: Date.now(), nudge }] });
+}
+
+/** Time a teenager takes to type a line, roughly. */
+export function typingDelay(text: string): number {
+  return Math.min(3200, 450 + text.length * 38);
+}
+
+type Hooks = { onMessage: () => void; onNudge: () => void };
+
+/** Show his lines one at a time, each after a believable typing pause. */
+async function say(lines: string[], hooks: Hooks) {
+  for (const text of lines) {
+    set({ typing: true });
+    await pause(typingDelay(text));
+    set({ typing: false });
+    push('atlas', text);
+    hooks.onMessage();
+  }
+}
+
+/** His opening lines, the first time the window opens in a visit. */
+export async function greet(hooks: Hooks) {
+  if (state.opened) return;
+  set({ opened: true });
+  await pause(700);
+  await say(pick(OPENINGS), hooks);
+}
+
+/** A nudge back after a quiet spell, once per visit. */
+export async function poke(hooks: Hooks) {
+  if (state.presence !== 'online' || state.busy || state.lines.some(line => line.nudge && line.from === 'atlas')) return;
+  push('atlas', 'atlascosan26 just sent you a nudge.', true);
+  hooks.onNudge();
+  await say([pick(IDLE_LINES)], hooks);
+}
+
+export async function receiveNudge(hooks: Hooks) {
+  push('you', 'You have just sent a nudge.', true);
+  if (state.presence !== 'online' || state.busy) return;
+  set({ busy: true });
+  await pause(500);
+  await say([pick(NUDGE_REPLIES)], hooks);
+  set({ busy: false });
+}
+
+/** The conversation as the chat endpoint expects it. */
+export function transcript(lines: Line[]): { role: 'user' | 'assistant'; content: string }[] {
+  return lines
+    .filter(line => line.from !== 'system' && !line.nudge)
+    .map(line => ({ role: line.from === 'you' ? 'user' as const : 'assistant' as const, content: line.text.slice(0, 400) }))
+    .slice(-16);
+}
+
+export async function send(text: string, hooks: Hooks) {
+  const message = text.trim().slice(0, 400);
+  if (!message || state.busy || state.presence === 'signed-out') return;
+  push('you', message);
+  set({ sent: state.sent + 1, busy: true });
+
+  if (state.sent > MAX_MESSAGES) {
+    await say(SIGN_OFF, hooks);
+    set({ presence: 'signed-out', busy: false });
+    push('system', 'atlascosan26 has signed out.');
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: transcript(state.lines) }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const data = await response.json().catch(() => null) as { ok?: boolean; replies?: unknown; signOff?: boolean } | null;
+    if (response.status === 503) {
+      set({ presence: 'offline' });
+      push('system', 'atlascosan26 appears to be offline. Your message could not be delivered.');
+      return;
+    }
+    if (!response.ok || !data?.ok || !Array.isArray(data.replies)) throw new Error('Undelivered');
+    await pause(300 + Math.random() * 600);
+    await say(data.replies.filter((reply): reply is string => typeof reply === 'string').slice(0, 3), hooks);
+    if (data.signOff) {
+      set({ presence: 'signed-out' });
+      push('system', 'atlascosan26 has signed out.');
+    }
+  } catch {
+    push('system', `The following message could not be delivered to all recipients:\n${message}`);
+  } finally {
+    set({ busy: false, typing: false });
+  }
+}
+
+// ---- Emoticons ------------------------------------------------------------------
+
+/** MSN turned typed emoticons into little pictures; these are their emoji equivalents. */
+export const EMOTICONS: Record<string, string> = {
+  ':)': '🙂', ':-)': '🙂', ':D': '😃', ':-D': '😃', '=D': '😃', ';)': '😉', ';-)': '😉',
+  ':P': '😛', ':p': '😛', ':-P': '😛', ':(': '🙁', ':-(': '🙁', ':O': '😮', ':o': '😮',
+  'xD': '😆', 'XD': '😆', '<3': '❤️', '8)': '😎', '(h)': '😎', ':S': '😖', ':s': '😖',
+  ':@': '😠', '(y)': '👍', ":'(": '😢', ':|': '😐', '^_^': '😊', '(l)': '❤️', '(n)': '👎',
+};
+
+/** The ones offered in the picker, in MSN's order. */
+export const PICKER = [':)', ':D', ';)', ':P', ':(', ':O', 'xD', '8)', ':S', ':@', '<3', '(y)'];
+
+export type Segment = { text: string; emoticon?: string };
+
+/** Split text into plain runs and emoticons, so the view can draw each one. */
+export function segments(text: string): Segment[] {
+  const out: Segment[] = [];
+  for (const part of text.split(/(\s+)/)) {
+    const emoji = EMOTICONS[part];
+    if (emoji) out.push({ text: part, emoticon: emoji });
+    else if (out.length && !out[out.length - 1].emoticon) out[out.length - 1].text += part;
+    else out.push({ text: part });
+  }
+  return out;
+}
+
+/** For tests: start a fresh visit. */
+export function resetChat() {
+  state = { lines: [], typing: false, presence: 'online', sent: 0, opened: false, busy: false };
+}

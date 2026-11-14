@@ -9,7 +9,8 @@
 
 export type Cue =
   | 'startup' | 'shutdown' | 'logon' | 'open' | 'close' | 'minimize' | 'restore' | 'maximize'
-  | 'click' | 'menu' | 'balloon' | 'error' | 'send' | 'nudge' | 'win' | 'boom' | 'reveal' | 'flag' | 'key';
+  | 'click' | 'menu' | 'balloon' | 'error' | 'send' | 'nudge' | 'win' | 'boom' | 'reveal' | 'flag' | 'key'
+  | 'card' | 'deal' | 'move' | 'capture' | 'check' | 'message' | 'online';
 
 type Voice = {
   /** Frequency in Hz; a pair glides from the first value to the second. */
@@ -114,6 +115,29 @@ const RECIPES: Record<Cue, Recipe> = {
   },
   reveal: { noise: [{ duration: 0.025, gain: 0.12, filter: 1900, q: 1.2 }] },
   flag: { voices: [{ frequency: [880, 990], duration: 0.06, gain: 0.08, wave: 'square' }] },
+  // A card landing on felt: a soft, papery tap.
+  card: { noise: [{ duration: 0.05, gain: 0.22, filter: 1300, sweepTo: 600, q: 0.8 }] },
+  deal: { noise: [{ duration: 0.03, gain: 0.16, filter: 2400, q: 0.9 }, { at: 0.04, duration: 0.05, gain: 0.14, filter: 1500, sweepTo: 700, q: 0.8 }] },
+  // Wood on wood for chess, and a heavier knock for a capture.
+  move: { noise: [{ duration: 0.06, gain: 0.32, filter: 900, sweepTo: 420, q: 2.2 }], voices: [{ frequency: [240, 180], duration: 0.05, gain: 0.08, wave: 'sine' }] },
+  capture: { noise: [{ duration: 0.09, gain: 0.42, filter: 700, sweepTo: 260, q: 2 }, { at: 0.05, duration: 0.06, gain: 0.2, filter: 1100, q: 2 }] },
+  check: { voices: [{ frequency: B5, duration: 0.12, gain: 0.1, wave: 'triangle' }, { frequency: E6, at: 0.1, duration: 0.18, gain: 0.08, wave: 'triangle' }] },
+  // Messenger: an incoming message, and a contact signing in.
+  message: {
+    echo: 0.2,
+    voices: [
+      { frequency: A5, duration: 0.12, gain: 0.13, wave: 'sine' },
+      { frequency: E6, at: 0.11, duration: 0.3, gain: 0.12, wave: 'sine' },
+    ],
+  },
+  online: {
+    echo: 0.25,
+    voices: [
+      { frequency: E5, duration: 0.18, gain: 0.12, wave: 'triangle' },
+      { frequency: A5, at: 0.14, duration: 0.18, gain: 0.12, wave: 'triangle' },
+      { frequency: B5, at: 0.28, duration: 0.45, gain: 0.11, wave: 'sine' },
+    ],
+  },
 };
 
 class SoundEngine {

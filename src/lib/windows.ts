@@ -70,6 +70,10 @@ export function initialWindow(id: AppId, viewport: Viewport, index = 0): Desktop
     : Math.min(definition.height, viewport.height - 86);
   // The welcome mail sits right of centre so the desktop icons stay visible;
   // later windows cascade from the middle.
+  // Conversations pop up in the bottom-right corner, as MSN's did.
+  if (id === 'chat' && !mobile) {
+    return { id, ...definition, ...clampBounds({ x: viewport.width - width - 18, y: viewport.height - height - 12, width, height }, viewport), minimized: false, maximized: false };
+  }
   const x = mobile ? 8 : isMail ? Math.max(180, (viewport.width - width) * 0.57) : Math.max(148, (viewport.width - width) / 2 + index * 18);
   const y = mobile
     ? (isMail ? viewport.height - height - 12 : 12)

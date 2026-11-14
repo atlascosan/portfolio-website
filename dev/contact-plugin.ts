@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { loadEnv, type Plugin } from 'vite';
 import { createContactHandler, type ContactRequest, type ContactResponse } from '../api/contact.ts';
+import { createChatHandler } from '../api/chat.ts';
 
 const MAX_BYTES = 16_384;
 
@@ -66,18 +67,23 @@ function adaptResponse(response: ServerResponse): ContactResponse {
   return adapter;
 }
 
+/** Serves the two serverless functions, /api/contact and /api/chat, during `npm run dev`. */
 export default function contactPlugin(): Plugin {
   let handler = createContactHandler();
+  let chat = createChatHandler();
   return {
     name: 'atlas-local-contact-api',
     configResolved(config) {
       // Loaded only into this server closure. Never assign these values to
       // config.env, define, or a VITE_ variable that enters the browser bundle.
-      handler = createContactHandler({ env: { ...loadEnv(config.mode, config.envDir, ''), ...process.env } });
+      const env = { ...loadEnv(config.mode, config.envDir, ''), ...process.env };
+      handler = createContactHandler({ env });
+      chat = createChatHandler({ env });
     },
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
-        if ((request.url ?? '').split('?')[0] !== '/api/contact') {
+        const path = (request.url ?? '').split('?')[0];
+        if (path !== '/api/contact' && path !== '/api/chat') {
           next();
           return;
         }
@@ -90,7 +96,7 @@ export default function contactPlugin(): Plugin {
             socket: request.socket,
             body,
           };
-          await handler(input, adapter);
+          await (path === '/api/chat' ? chat : handler)(input, adapter);
         } catch (error) {
           if (response.writableEnded || response.destroyed) return;
           adapter.setHeader('Cache-Control', 'no-store');

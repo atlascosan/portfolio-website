@@ -1,6 +1,6 @@
 # Atlas xp — a Windows XP desktop as a portfolio
 
-The personal portfolio of Atlas Deha Coşan, built with React 19, TypeScript and Vite. It is a small working operating system in the browser: a window manager, a taskbar and Start menu, Explorer folders, Outlook Express, MSN Messenger (a real contact form), a Command Prompt, Minesweeper and a PDF reader for the CV.
+The personal portfolio of Atlas Deha Coşan, built with React 19, TypeScript and Vite. It is a small working operating system in the browser: a window manager, a taskbar and Start menu, Explorer folders, Outlook Express, MSN Messenger (a real contact form, plus a chat with Atlas as a 15-year-old in 2006), a Command Prompt, Solitaire, Chess against three ages of Atlas, Minesweeper and a PDF reader for the CV, all seen through a CRT monitor.
 
 ![The desktop with My Projects open](docs/previews/desktop-projects.jpg)
 
@@ -11,6 +11,10 @@ The personal portfolio of Atlas Deha Coşan, built with React 19, TypeScript and
 - **Window manager.** A pure reducer (`src/lib/windows.ts`) holds stacking order and geometry. Dragging and resizing move the element directly and commit once on release; opening, closing, minimising to the taskbar and maximising are FLIP-style transitions on the compositor (`src/lib/motion.ts`).
 - **Synthesised sound.** Every interface sound is generated with the Web Audio API (`src/lib/sound.ts`); no audio files are shipped. Sound is off until the visitor turns it on.
 - **Windows that respond to their own size.** Content uses CSS container queries, so a narrow window reflows whatever the screen size.
+- **Solitaire** (`src/lib/solitaire.ts`, `src/apps/Solitaire.tsx`): Klondike, draw one or three, Windows scoring, undo, drag-and-drop or click-to-move, auto-finish, and original card art drawn in CSS and SVG.
+- **Chess** (`src/apps/Chess.tsx`): Stockfish 19 running as WebAssembly in a Web Worker. Play Atlas at 12 (about 1000 Elo), 15 (about 1500) or 22 (about 2000). The two stronger versions use Stockfish's own Elo limiter; it starts near 1320, so the 12-year-old instead searches shallowly and often picks a worse candidate on purpose. Pieces slide between squares because each one keeps its identity across captures, castling, en passant and promotion (`src/lib/chessPieces.ts`).
+- **atlascosan26 on MSN** (`api/chat.ts`, `src/apps/Chat.tsx`): a conversation window pops up a few seconds after the desktop appears. A small language model plays Atlas at 15, in 2006, convinced you are in 2006 too. The persona and its rules live on the server, replies are normalised to lowercase MSN style with emoticons, explicit messages end the chat without reaching the model, and each visitor is rate-limited. The window says plainly that he is an AI character.
+- **CRT monitor** (`src/styles/crt.css`): scan lines, phosphor stripes, curved glass and a slow rolling band over everything, switchable in Display Properties.
 - **A hardened contact endpoint.** `api/contact.ts` validates input, checks origin, rate-limits (optionally through Upstash Redis), is idempotent per message and is covered by tests.
 
 ## Run locally
@@ -64,6 +68,16 @@ Update `screenshotCaption` to describe the image. A project's Screenshots tab ap
 
 Project links use fragments, for example `https://atlascosan.com/#projects/ai-dba`, and work on a static Vercel deployment without an SPA rewrite.
 
+## Configure the atlascosan26 chat
+
+The chat calls any OpenAI-compatible chat-completions endpoint from the `api/chat.ts` serverless function, so the key never reaches the browser. By default it uses Groq's free tier with `llama-3.1-8b-instant`:
+
+1. Create a free API key at [console.groq.com](https://console.groq.com/keys).
+2. In Vercel, add the environment variable `CHAT_API_KEY` with that key, then redeploy.
+3. Optionally set `CHAT_API_URL` and `CHAT_MODEL` to use another provider with a free tier, such as Google Gemini's OpenAI-compatible endpoint (see `.env.example`).
+
+Without a key, atlascosan26 simply shows as offline and the rest of the site is unaffected. Each visitor gets 60 messages an hour, the whole site 2,500 a day, and the window itself stops after 30 messages per visit; the optional Upstash settings make these limits shared across Vercel instances. For local testing put the same variables in `.env.local`.
+
 ## Configure MSN email delivery
 
 See [docs/email-setup.md](docs/email-setup.md). MSN submits to `/api/contact`, and the Vercel function forwards messages to **cosanatlas@gmail.com**. Replies happen by email.
@@ -84,13 +98,13 @@ Add server environment variables through Vercel, then deploy/redeploy through th
 
 ## Assets and interface behavior
 
-Authentic local assets and their source URLs are documented in [docs/asset-sources.md](docs/asset-sources.md). The portfolio does not hotlink remote logos or use generated brand marks.
+Authentic local assets and their source URLs are documented in [docs/asset-sources.md](docs/asset-sources.md). Third-party code and assets with their own licences: Stockfish (GPLv3, `public/engines/stockfish/`), the cburnett chess pieces (GPLv2+), Wine Tahoma (LGPL-2.1), Libre Franklin (OFL) and chess.js (BSD-2-Clause). The portfolio does not hotlink remote logos or use generated brand marks.
 
 Desktop: select with one click, open with a double click or Enter; drag across the wallpaper to rubber-band select, and right-click it for a menu. Phone: tap once to open. Windows support drag, resize, minimize, maximize, and restore; taskbar buttons bring them back. Use **Alt+F4** to close an application and **Show desktop** to minimize all windows.
 
 **Display Properties** (Start → Control Panel, or right-click → Properties) chooses the background, previews the screen saver and holds the sound and motion preferences.
 
-Command Prompt supports `help`, `about`, `projects`, `open <project>`, `experience`, `education`, `skills`, `contact`, `cv`, `mail`, `dir`, `tree`, `systeminfo`, `wallpaper <name>`, `sound on|off`, `github`, `linkedin`, `date`, `time`, `ver`, `whoami`, `echo`, `exit`, and `clear`/`cls`. Tab completes commands and the arrow keys recall history. It executes only portfolio commands.
+Command Prompt supports `help`, `about`, `projects`, `open <project>`, `chess`, `solitaire`, `chat`, `crt on|off`, `experience`, `education`, `skills`, `contact`, `cv`, `mail`, `dir`, `tree`, `systeminfo`, `wallpaper <name>`, `sound on|off`, `github`, `linkedin`, `date`, `time`, `ver`, `whoami`, `echo`, `exit`, and `clear`/`cls`. Tab completes commands and the arrow keys recall history. It executes only portfolio commands.
 
 Minesweeper supports right-click flags, a touch flag-mode button, keyboard navigation, and first-click safety. Application state stays available when its window is minimized.
 

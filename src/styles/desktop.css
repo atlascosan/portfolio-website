@@ -45,6 +45,14 @@
   pointer-events: none;
 }
 
+/* Games sit in their own column at the top right. */
+.desktop-games {
+  right: 6px;
+  left: auto;
+  grid-template-rows: none;
+  grid-auto-flow: row;
+}
+
 .is-refreshing .desktop-icons {
   visibility: hidden;
 }

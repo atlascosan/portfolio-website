@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/libre-franklin": "^5.3.0",
+    "chess.js": "^1.4.0",
     "pdfjs-dist": "^5.4.624",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"

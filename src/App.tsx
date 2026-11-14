@@ -162,6 +162,7 @@ export default function App() {
         onCoveredChange={setCovered}
       />
       <SessionScreen phase={phase} restarting={restarting} onLogOn={logOn} onTurnOff={turnOff} onPowerOn={powerOn} onWake={wake} />
+      {settings.crt && <div className="crt" aria-hidden="true"><i className="crt-roll" /></div>}
     </div>
   );
 }

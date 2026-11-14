@@ -178,6 +178,13 @@
     gap: 6px 2px;
   }
 
+  /* On a phone the games become a row under the other shortcuts. */
+  .desktop-games {
+    top: 192px;
+    right: 6px;
+    left: 6px;
+  }
+
   .desktop-icon {
     width: 100%;
     gap: 3px;

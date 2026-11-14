@@ -1,26 +1,31 @@
-/* Bitmap UI face from 98.css (MIT). It is drawn for 11px and stays crisp at that size and its multiples. */
+/*
+ * XP's own faces: Tahoma for the interface, Trebuchet MS for title bars and
+ * Franklin Gothic for the Start button and log-on screens. Windows and macOS
+ * have the first two installed; elsewhere these free look-alikes load instead,
+ * and only when the installed font is missing: Wine Tahoma (LGPL-2.1, drawn to
+ * Tahoma's metrics) and Libre Franklin (OFL, bundled from @fontsource).
+ */
 @font-face {
-  font-family: "Pixelated MS Sans Serif";
-  src: url('/assets/fonts/ms-sans-serif.woff2') format('woff2');
+  font-family: "XP Tahoma";
+  src: local("Tahoma"), url('/assets/fonts/wine-tahoma.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Pixelated MS Sans Serif";
-  src: url('/assets/fonts/ms-sans-serif-bold.woff2') format('woff2');
+  font-family: "XP Tahoma";
+  src: local("Tahoma Bold"), local("Tahoma-Bold"), url('/assets/fonts/wine-tahoma-bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
-  /* Type. Small interface text is the bitmap face; title bars and headings
-     use the smoothed faces XP itself used at those sizes. */
-  --font-ui: "Pixelated MS Sans Serif", Tahoma, "MS Sans Serif", "Segoe UI", sans-serif;
-  --font-title: "Trebuchet MS", "Lucida Grande", "Segoe UI", Tahoma, sans-serif;
-  --font-display: "Franklin Gothic Medium", "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  /* Type. */
+  --font-ui: Tahoma, "XP Tahoma", Verdana, sans-serif;
+  --font-title: "Trebuchet MS", "XP Tahoma", Tahoma, sans-serif;
+  --font-display: "Franklin Gothic Medium", "Libre Franklin", "Trebuchet MS", Arial, sans-serif;
   --font-mono: "Lucida Console", Consolas, "Courier New", monospace;
   --text-ui: 11px;
 

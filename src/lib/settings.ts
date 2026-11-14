@@ -7,6 +7,8 @@ export type Settings = {
   /** Interface sounds. Off until the visitor asks for them. */
   sound: boolean;
   wallpaper: WallpaperMode;
+  /** Scan lines, glass and vignette over the whole screen, like an old CRT monitor. */
+  crt: boolean;
 };
 
 const STORAGE_KEY = 'atlas-xp-settings';
@@ -16,7 +18,7 @@ function systemPrefersReducedMotion(): boolean {
 }
 
 export function defaultSettings(): Settings {
-  return { reducedMotion: systemPrefersReducedMotion(), sound: false, wallpaper: 'auto' };
+  return { reducedMotion: systemPrefersReducedMotion(), sound: false, wallpaper: 'auto', crt: true };
 }
 
 /** Accept only known keys with the right types; anything else falls back to the default. */
@@ -30,6 +32,7 @@ export function parseSettings(raw: string | null, fallback: Settings): Settings 
       reducedMotion: typeof record.reducedMotion === 'boolean' ? record.reducedMotion : fallback.reducedMotion,
       sound: typeof record.sound === 'boolean' ? record.sound : fallback.sound,
       wallpaper: isWallpaperMode(record.wallpaper) ? record.wallpaper : fallback.wallpaper,
+      crt: typeof record.crt === 'boolean' ? record.crt : fallback.crt,
     };
   } catch {
     return fallback;

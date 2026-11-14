@@ -2,7 +2,7 @@ import {
   lazy, memo, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState,
   type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent,
 } from 'react';
-import { desktopApps, type AppId } from '../data/apps';
+import { allShortcuts, desktopApps, desktopGames, type AppId } from '../data/apps';
 import { profile, projects, site } from '../data/portfolio';
 import { activeWindow, MOBILE_BREAKPOINT, projectFromHash, windowReducer, type Viewport } from '../lib/windows';
 import { playClose, playMinimize, playNudge } from '../lib/motion';
@@ -10,7 +10,7 @@ import { hourOf, phaseAt, WALLPAPER_MODES, type SkyPhase, type WallpaperMode } f
 import { sound } from '../lib/sound';
 import type { Settings, UpdateSettings } from '../lib/settings';
 import Window from '../components/Window';
-import Icon from '../components/Icon';
+import Icon, { iconUrl } from '../components/Icon';
 import Mailbox from '../apps/Mailbox';
 import Messenger from '../apps/Messenger';
 import Terminal from '../apps/Terminal';
@@ -28,6 +28,9 @@ import { DesktopContext, type DesktopApi } from './context';
 // The PDF reader and the game are only fetched when their windows first open.
 const CV = lazy(() => import('../apps/CV'));
 const Minesweeper = lazy(() => import('../apps/Minesweeper'));
+const Solitaire = lazy(() => import('../apps/Solitaire'));
+const Chess = lazy(() => import('../apps/Chess'));
+const Chat = lazy(() => import('../apps/Chat'));
 
 type Props = {
   /** True while the visitor is logged on and nothing covers the desktop. */
@@ -45,9 +48,12 @@ type Props = {
 
 type Marquee = { originX: number; originY: number; x: number; y: number; active: boolean };
 type MenuState = { x: number; y: number; icon?: AppId };
-type Notice = 'welcome' | 'help' | null;
+type Notice = 'welcome' | 'help' | 'chat' | null;
 
 const TIP_SEEN_KEY = 'atlas-xp-tip-seen';
+const CHAT_POPPED_KEY = 'atlas-xp-chat-popped';
+/** atlascosan26 "signs in" and opens a conversation this long after the desktop appears. */
+const CHAT_POP_MS = 7_000;
 
 const HILL_WEATHER: Record<SkyPhase, string> = {
   night: 'so it is night on the hill too',
@@ -76,6 +82,9 @@ const AppContent = memo(function AppContent({ id }: { id: AppId }) {
   if (id === 'msn') return <Messenger />;
   if (id === 'terminal') return <Terminal />;
   if (id === 'minesweeper') return <Minesweeper />;
+  if (id === 'solitaire') return <Solitaire />;
+  if (id === 'chess') return <Chess />;
+  if (id === 'chat') return <Chat />;
   if (id === 'cv') return <CV />;
   if (id === 'settings') return <DisplayProperties />;
   if (id === 'skills') return <SystemProperties />;
@@ -207,9 +216,32 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
         // See above.
       }
     }, 2800);
+    // A few seconds later atlascosan26 comes online and says hi, once per visit.
+    let popped = false;
+    try {
+      popped = sessionStorage.getItem(CHAT_POPPED_KEY) === '1';
+    } catch {
+      // Without storage he says hi on every visit.
+    }
+    const chat = popped ? 0 : window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(CHAT_POPPED_KEY, '1');
+      } catch {
+        // See above.
+      }
+      sound.play('online');
+      // On a phone a window would cover everything, so he waits in a notification instead.
+      if (window.innerWidth < MOBILE_BREAKPOINT) setNotice('chat');
+      else {
+        // The welcome tip would sit on top of the conversation's input box.
+        setNotice(current => (current === 'welcome' ? null : current));
+        open('chat');
+      }
+    }, CHAT_POP_MS);
     return () => {
       window.clearTimeout(first);
       window.clearTimeout(tip);
+      window.clearTimeout(chat);
     };
   }, [started, open]);
 
@@ -260,15 +292,15 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
 
   function iconKeys(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (event.key === 'Enter') {
-      open(desktopApps[index].id);
+      open(allShortcuts[index].id);
       return;
     }
     if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)) return;
     event.preventDefault();
     const delta = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
-    const next = (index + delta + desktopApps.length) % desktopApps.length;
+    const next = (index + delta + allShortcuts.length) % allShortcuts.length;
     document.querySelector<HTMLButtonElement>(`[data-desktop-index="${next}"]`)?.focus();
-    setSelected([desktopApps[next].id]);
+    setSelected([allShortcuts[next].id]);
   }
 
   function beginMarquee(event: PointerEvent<HTMLElement>) {
@@ -291,7 +323,7 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
     const hit: AppId[] = [];
     document.querySelectorAll<HTMLElement>('[data-desktop-index]').forEach(node => {
       const box = node.getBoundingClientRect();
-      if (box.left < right && box.right > left && box.top < bottom && box.bottom > top) hit.push(desktopApps[Number(node.dataset.desktopIndex)].id);
+      if (box.left < right && box.right > left && box.top < bottom && box.bottom > top) hit.push(allShortcuts[Number(node.dataset.desktopIndex)].id);
     });
     setSelected(hit);
   }
@@ -301,7 +333,7 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
     const icon = target.closest<HTMLElement>('[data-desktop-index]');
     if (target !== event.currentTarget && !icon) return; // Windows keep the browser's own menu.
     event.preventDefault();
-    const id = icon ? desktopApps[Number(icon.dataset.desktopIndex)].id : undefined;
+    const id = icon ? allShortcuts[Number(icon.dataset.desktopIndex)].id : undefined;
     if (id) setSelected([id]);
     setStartOpen(false);
     setMenu({ x: event.clientX, y: event.clientY, icon: id });
@@ -324,12 +356,13 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
       { separator: true },
       { label: 'Play Sounds', checked: settings.sound, onSelect: toggleSound },
       { label: 'Reduce Animations', checked: settings.reducedMotion, onSelect: () => updateSettings({ reducedMotion: !settings.reducedMotion }) },
+      { label: 'CRT Monitor Effect', checked: settings.crt, onSelect: () => updateSettings({ crt: !settings.crt }) },
       { separator: true },
       { label: 'View Source on GitHub', onSelect: () => window.open(site.repository, '_blank', 'noopener,noreferrer') },
       { separator: true },
       { label: 'Properties', onSelect: () => open('settings') },
     ];
-  }, [menu, open, settings.wallpaper, settings.sound, settings.reducedMotion, toggleSound, updateSettings]);
+  }, [menu, open, settings.wallpaper, settings.sound, settings.reducedMotion, settings.crt, toggleSound, updateSettings]);
 
   const api = useMemo<DesktopApi>(() => ({
     open, close, nudge, settings, updateSettings, resetSettings,
@@ -354,24 +387,32 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
       >
         <h1 className="sr-only">{profile.name} — Backend and AI engineering portfolio</h1>
 
-        <div className="desktop-icons" aria-label="Desktop shortcuts">
-          {desktopApps.map((app, index) => (
-            <button
-              key={app.id}
-              className={`desktop-icon ${selected.includes(app.id) ? 'is-selected' : ''}`}
-              style={{ '--stagger': index } as CSSProperties}
-              data-desktop-index={index}
-              aria-label={`Open ${app.label}`}
-              onFocus={() => setSelected(current => (current.includes(app.id) ? current : [app.id]))}
-              onClick={() => { setSelected([app.id]); setStartOpen(false); if (opensOnSingleTap()) open(app.id); }}
-              onDoubleClick={() => open(app.id)}
-              onKeyDown={event => iconKeys(event, index)}
-            >
-              <span className="desktop-icon-art" style={{ '--icon': `url(/assets/icons/${app.icon}.png)` } as CSSProperties}><Icon name={app.icon} size={48} /></span>
-              <span className="desktop-icon-label">{app.label}</span>
-            </button>
-          ))}
-        </div>
+        {[
+          { label: 'Desktop shortcuts', className: 'desktop-icons', items: desktopApps, offset: 0 },
+          { label: 'Games', className: 'desktop-icons desktop-games', items: desktopGames, offset: desktopApps.length },
+        ].map(group => (
+          <div key={group.label} className={group.className} aria-label={group.label}>
+            {group.items.map((app, position) => {
+              const index = group.offset + position;
+              return (
+                <button
+                  key={app.id}
+                  className={`desktop-icon ${selected.includes(app.id) ? 'is-selected' : ''}`}
+                  style={{ '--stagger': index } as CSSProperties}
+                  data-desktop-index={index}
+                  aria-label={`Open ${app.label}`}
+                  onFocus={() => setSelected(current => (current.includes(app.id) ? current : [app.id]))}
+                  onClick={() => { setSelected([app.id]); setStartOpen(false); if (opensOnSingleTap()) open(app.id); }}
+                  onDoubleClick={() => open(app.id)}
+                  onKeyDown={event => iconKeys(event, index)}
+                >
+                  <span className="desktop-icon-art" style={{ '--icon': `url(${iconUrl(app.icon)})` } as CSSProperties}><Icon name={app.icon} size={48} /></span>
+                  <span className="desktop-icon-label">{app.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
 
         <div className="desktop-watermark" aria-hidden="true">
           <strong>Atlas xp Professional</strong>
@@ -413,6 +454,12 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
           <Balloon title={`Welcome to ${profile.firstName}'s desktop`} onDismiss={dismissNotice}>
             <p>Double-click a folder to look around, or press <b>start</b>.</p>
             {settings.wallpaper === 'auto' && <p>It is {localTime} where you are, {HILL_WEATHER[phaseAt(hourOf(now))]}. Right-click the desktop to change it.</p>}
+          </Balloon>
+        )}
+        {notice === 'chat' && (
+          <Balloon title="atlascosan26 has just signed in." onDismiss={dismissNotice}>
+            <p>A message from 2006 is waiting.</p>
+            <button className="xp-button is-default" onClick={() => { setNotice(null); open('chat'); }}>Open conversation</button>
           </Balloon>
         )}
         {notice === 'help' && (

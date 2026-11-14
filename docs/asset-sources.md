@@ -37,7 +37,11 @@ The user avatar and Windows emblem come from [ShizukuIchi/winXP's icon assets](h
 
 ## Typography and portfolio files
 
-Pixelated MS Sans Serif regular and bold WOFF2 files come from [98.css's converted font files](https://github.com/jdan/98.css/tree/main/fonts/converted). The repository's MIT license is retained at `public/assets/fonts/LICENSE-98css.txt`.
+Interface type is Tahoma, Trebuchet MS and Franklin Gothic where installed. Fallbacks: **Wine Tahoma** regular and bold (`public/assets/fonts/wine-tahoma*.ttf`), taken from [ReactOS's copy of the Wine fonts](https://github.com/reactos/reactos/tree/master/media/fonts), licensed LGPL-2.1 (the licence text is embedded in the font files); and **Libre Franklin**, bundled through `@fontsource/libre-franklin` under the SIL Open Font License.
+
+Chess pieces in `public/assets/chess/` are the **cburnett** set by Colin M. L. Burnett, taken from [lichess](https://github.com/lichess-org/lila/tree/master/public/piece/cburnett) and licensed GPLv2+.
+
+The chess engine in `public/engines/stockfish/` is **Stockfish 19** (lite, single-threaded) from the [`stockfish` npm package](https://github.com/nmrugg/stockfish.js), licensed GPLv3; its licence text is `Copying.txt` beside it.
 
 The CV viewer uses [Mozilla PDF.js](https://mozilla.github.io/pdf.js/), loaded locally on demand. Its Apache-2.0 license is retained at `public/assets/licenses/pdfjs-LICENSE.txt`. The selectable text-layer CSS in `src/apps/CV.css` adapts PDF.js's text-layer geometry.
 

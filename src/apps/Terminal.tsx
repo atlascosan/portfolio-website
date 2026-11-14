@@ -11,6 +11,7 @@ const PROMPT = 'C:\\Atlas>';
 const WINDOWS: Record<string, AppId> = {
   projects: 'projects', experience: 'experience', education: 'education', skills: 'skills',
   contact: 'msn', msn: 'msn', cv: 'cv', mail: 'mail', minesweeper: 'minesweeper', settings: 'settings',
+  solitaire: 'solitaire', chess: 'chess', chat: 'chat',
 };
 
 const HELP = [
@@ -28,6 +29,9 @@ const HELP = [
   '  systeminfo       Summarise this machine and its owner',
   '  wallpaper <name> auto | dawn | day | golden | dusk | night | photo',
   '  sound on|off     Switch interface sounds',
+  '  crt on|off       Switch the CRT monitor effect',
+  '  chess, solitaire, minesweeper   Play a game',
+  '  chat             Talk to atlascosan26 on MSN',
   '  date, time, ver, whoami, echo <text>',
   '  cls              Clear the screen',
   '  exit             Close this window',
@@ -37,7 +41,7 @@ const HELP = [
 
 const COMPLETIONS = [
   ...Object.keys(WINDOWS), 'about', 'help', 'open', 'github', 'linkedin', 'dir', 'tree', 'systeminfo',
-  'wallpaper', 'sound', 'date', 'time', 'ver', 'whoami', 'echo', 'cls', 'clear', 'exit',
+  'wallpaper', 'sound', 'crt', 'date', 'time', 'ver', 'whoami', 'echo', 'cls', 'clear', 'exit',
 ];
 
 function tree(): string[] {
@@ -117,6 +121,12 @@ function execute(raw: string, desktop: DesktopApi): string[] {
     sound.setEnabled(wanted === 'on');
     if (wanted === 'on') sound.play('balloon');
     return [`Sounds are now ${wanted}.`];
+  }
+  if (command === 'crt') {
+    const wanted = argument.toLowerCase();
+    if (wanted !== 'on' && wanted !== 'off') return [`The CRT effect is ${desktop.settings.crt ? 'on' : 'off'}. Usage: crt on | off`];
+    desktop.updateSettings({ crt: wanted === 'on' });
+    return [`CRT effect ${wanted}.`];
   }
   if (command === 'exit') {
     desktop.close('terminal');
