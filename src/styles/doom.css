@@ -1,0 +1,190 @@
+/* ---- Freedoom ------------------------------------------------------------------ */
+
+.doom {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.doom-surface {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+  /* The canvas keeps Doom's 4:3 picture inside whatever size the window is. */
+  container-type: size;
+  outline: 0;
+}
+
+.doom-canvas {
+  width: min(100cqw, 133.333cqh);
+  height: min(75cqw, 100cqh);
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+.doom-paused {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  cursor: pointer;
+  animation: panel-in 0.2s ease-out;
+}
+
+.doom-paused strong {
+  color: #ff5a1f;
+  font: 700 26px/1 var(--font-display);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: 2px 2px #000;
+}
+
+/* Title, loading and end screens. */
+.doom-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 30%, rgb(160 30 10 / 0.45), transparent 70%),
+    linear-gradient(180deg, #1d1210, #070404);
+  color: #e6d6c8;
+  text-align: center;
+}
+
+.doom-intro h2 {
+  margin: 0;
+  color: #ff6a1a;
+  font: italic 700 34px/1 var(--font-display);
+  letter-spacing: 2px;
+  text-shadow: 0 0 14px rgb(255 90 20 / 0.55), 3px 3px 0 #3a0703;
+}
+
+.doom-intro h2 span {
+  display: block;
+  margin-top: 6px;
+  color: #d8c3ad;
+  font-size: 14px;
+  font-style: normal;
+  letter-spacing: 6px;
+  text-shadow: none;
+  text-transform: uppercase;
+}
+
+.doom-intro p {
+  max-width: 44ch;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.doom-intro small {
+  color: #9c8a7a;
+}
+
+.doom-controls {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 14px;
+  margin: 2px 0 4px;
+  padding: 10px 14px;
+  border: 1px solid #4a2f24;
+  background: rgb(0 0 0 / 0.35);
+  text-align: left;
+}
+
+.doom-controls dt {
+  color: #ff8a4a;
+  font-weight: 700;
+}
+
+.doom-controls dd {
+  margin: 0;
+}
+
+.doom-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.progress {
+  width: min(260px, 80%);
+  height: 16px;
+  padding: 2px;
+  border: 1px solid #686868;
+  border-radius: 3px;
+  background: #fff;
+}
+
+/* XP's segmented green progress bar. */
+.progress span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #37d64c 0 8px, transparent 8px 10px);
+  transition: width 0.2s linear;
+}
+
+/* ---- Touch controls ------------------------------------------------------------- */
+
+.doom-touch {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.doom-touch button {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.doom-touch button:active {
+  background: rgb(255 120 40 / 0.45);
+}
+
+.doom-pad {
+  display: grid;
+  grid-template: ". up ." 44px "left down right" 44px / 44px 44px 44px;
+  gap: 4px;
+}
+
+.doom-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doom-actions button {
+  width: 72px;
+  height: 40px;
+}
+
+.doom-actions button:first-child {
+  height: 56px;
+  background: rgb(220 50 20 / 0.45);
+}

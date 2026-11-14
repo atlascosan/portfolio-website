@@ -11,7 +11,7 @@ const PROMPT = 'C:\\Atlas>';
 const WINDOWS: Record<string, AppId> = {
   projects: 'projects', experience: 'experience', education: 'education', skills: 'skills',
   contact: 'msn', msn: 'msn', cv: 'cv', mail: 'mail', minesweeper: 'minesweeper', settings: 'settings',
-  solitaire: 'solitaire', chess: 'chess', chat: 'chat',
+  solitaire: 'solitaire', chess: 'chess', chat: 'chat', doom: 'doom', freedoom: 'doom',
 };
 
 const HELP = [
@@ -30,7 +30,7 @@ const HELP = [
   '  wallpaper <name> auto | dawn | day | golden | dusk | night | photo',
   '  sound on|off     Switch interface sounds',
   '  crt on|off       Switch the CRT monitor effect',
-  '  chess, solitaire, minesweeper   Play a game',
+  '  chess, solitaire, minesweeper, doom   Play a game',
   '  chat             Talk to atlascosan26 on MSN',
   '  date, time, ver, whoami, echo <text>',
   '  cls              Clear the screen',

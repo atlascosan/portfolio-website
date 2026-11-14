@@ -31,6 +31,7 @@ const Minesweeper = lazy(() => import('../apps/Minesweeper'));
 const Solitaire = lazy(() => import('../apps/Solitaire'));
 const Chess = lazy(() => import('../apps/Chess'));
 const Chat = lazy(() => import('../apps/Chat'));
+const Doom = lazy(() => import('../apps/Doom'));
 
 type Props = {
   /** True while the visitor is logged on and nothing covers the desktop. */
@@ -85,6 +86,7 @@ const AppContent = memo(function AppContent({ id }: { id: AppId }) {
   if (id === 'solitaire') return <Solitaire />;
   if (id === 'chess') return <Chess />;
   if (id === 'chat') return <Chat />;
+  if (id === 'doom') return <Doom />;
   if (id === 'cv') return <CV />;
   if (id === 'settings') return <DisplayProperties />;
   if (id === 'skills') return <SystemProperties />;

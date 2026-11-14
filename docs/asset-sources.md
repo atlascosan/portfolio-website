@@ -41,6 +41,8 @@ Interface type is Tahoma, Trebuchet MS and Franklin Gothic where installed. Fall
 
 Chess pieces in `public/assets/chess/` are the **cburnett** set by Colin M. L. Burnett, taken from [lichess](https://github.com/lichess-org/lila/tree/master/public/piece/cburnett) and licensed GPLv2+.
 
+Freedoom in `public/games/doom/` is the Doom engine from [doomgeneric](https://github.com/ozkl/doomgeneric) (GPL-2.0), compiled by `doom/build.sh`, and `freedoom1.wad` from [Freedoom 0.13.0](https://github.com/freedoom/freedoom/releases/tag/v0.13.0) (BSD-3-Clause), gzipped. Both licences are beside them. The Freedoom desktop icon is original.
+
 The chess engine in `public/engines/stockfish/` is **Stockfish 19** (lite, single-threaded) from the [`stockfish` npm package](https://github.com/nmrugg/stockfish.js), licensed GPLv3; its licence text is `Copying.txt` beside it.
 
 The CV viewer uses [Mozilla PDF.js](https://mozilla.github.io/pdf.js/), loaded locally on demand. Its Apache-2.0 license is retained at `public/assets/licenses/pdfjs-LICENSE.txt`. The selectable text-layer CSS in `src/apps/CV.css` adapts PDF.js's text-layer geometry.
