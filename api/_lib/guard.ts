@@ -92,13 +92,13 @@ export function localLimit(counters: Map<string, Counter>, rules: Limit[], now: 
   return retry;
 }
 
-export async function timedJson(fetcher: Fetcher, url: string, init: RequestInit, timeout: number): Promise<{ ok: boolean; payload: unknown }> {
+export async function timedJson(fetcher: Fetcher, url: string, init: RequestInit, timeout: number): Promise<{ ok: boolean; status: number; payload: unknown }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetcher(url, { ...init, signal: controller.signal });
-    if (!response.ok) return { ok: false, payload: null };
-    return { ok: true, payload: await response.json() as unknown };
+    const response = await fetcher(url, { ...init, redirect: 'error', signal: controller.signal });
+    if (!response.ok) return { ok: false, status: response.status, payload: null };
+    return { ok: true, status: response.status, payload: await response.json() as unknown };
   } finally {
     clearTimeout(timer);
   }

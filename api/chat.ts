@@ -1,15 +1,14 @@
 import {
-  allowedOrigin, clientAddress, hash, header, localLimit, persistentLimit, timedJson,
-  type Counter, type Environment, type Fetcher, type GuardedRequest, type Limit,
+  allowedOrigin, header, timedJson,
+  type Environment, type Fetcher, type GuardedRequest,
 } from './_lib/guard.js';
+import { createChatLimiter } from './_lib/chat-limit.js';
 
 /**
  * atlascosan26: a chatbot playing Atlas at fifteen, online on MSN in 2006.
  *
- * Replies come from a small model on any OpenAI-compatible chat endpoint
- * (by default Groq's free tier). The persona and its rules live here, on the
- * server, so a visitor cannot rewrite them; the browser only sends the
- * conversation so far.
+ * The server owns the provider, model and system prompt. The browser sends
+ * only a bounded, plain-text conversation.
  */
 
 export interface ChatRequest extends GuardedRequest {
@@ -33,16 +32,17 @@ interface HandlerOptions {
 
 export const LIMITS = {
   /** Turns of history the model sees. */
-  turns: 16,
+  turns: 8,
   /** Longest single message a visitor may send. */
   messageChars: 400,
-  bodyBytes: 16_384,
-  perHour: 60,
-  perDay: 2_500,
+  bodyBytes: 8_192,
+  historyBytes: 1_600,
 } as const;
 
 const DEFAULT_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = 'llama-3.1-8b-instant';
+const DEFAULT_MODEL = 'openai/gpt-oss-20b';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -111,7 +111,7 @@ export function toMsnMessages(raw: string): string[] {
     .join(' ')
     .slice(0, 280));
   // A small model may still slip out of character; never show that.
-  if (messages.some(message => /\b(ai|a\.i\.|language model|llm|openai|chatgpt|meta ai|llama|assistant|as an? (ai|model))\b/i.test(message))) {
+  if (messages.some(message => EXPLICIT.test(message) || /\b(ai|a\.i\.|language model|llm|openai|chatgpt|meta ai|llama|assistant|as an? (ai|model))\b/i.test(message))) {
     return ['lol what? im just a guy on msn xD'];
   }
   return messages.length ? messages : ['lol :P'];
@@ -136,10 +136,11 @@ function parseBody(request: ChatRequest): Record<string, unknown> | null {
 export function validateTurns(body: Record<string, unknown>): Turn[] | string {
   if (Object.keys(body).some(key => key !== 'messages')) return 'Unexpected fields.';
   const { messages } = body;
-  if (!Array.isArray(messages) || !messages.length || messages.length > 60) return 'Please send a conversation.';
+  if (!Array.isArray(messages) || !messages.length || messages.length > LIMITS.turns) return 'Please send a short conversation.';
   const turns: Turn[] = [];
   for (const entry of messages) {
-    if (!entry || typeof entry !== 'object') return 'Malformed message.';
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)
+      || Object.keys(entry).some(key => key !== 'role' && key !== 'content')) return 'Malformed message.';
     const { role, content } = entry as Record<string, unknown>;
     if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string') return 'Malformed message.';
     const text = content.replace(/\r\n?/g, '\n').trim();
@@ -147,20 +148,48 @@ export function validateTurns(body: Record<string, unknown>): Turn[] | string {
     turns.push({ role, content: text });
   }
   if (turns[turns.length - 1].role !== 'user') return 'The last message must be yours.';
-  return turns.slice(-LIMITS.turns);
+  let bytes = 0;
+  let first = turns.length;
+  while (first > 0) {
+    bytes += Buffer.byteLength(turns[first - 1].content, 'utf8');
+    if (bytes > LIMITS.historyBytes) break;
+    first -= 1;
+  }
+  return turns.slice(first);
 }
 
-function limits(address: string, now: number): Limit[] {
-  const hour = Math.floor(now / 3_600_000);
-  const day = Math.floor(now / 86_400_000);
-  return [
-    { key: `portfolio:chat:ip:${hash(address)}:${hour}`, maximum: LIMITS.perHour, seconds: 3_600 },
-    { key: `portfolio:chat:daily:${day}`, maximum: LIMITS.perDay, seconds: 86_400 },
-  ];
+function geminiRegionAllowed(request: ChatRequest, env: Environment): boolean {
+  if (env.VERCEL !== '1' && !env.VERCEL_ENV && env.NODE_ENV !== 'production') {
+    return ['http://127.0.0.1:5173', 'http://localhost:5173'].includes(header(request, 'origin'));
+  }
+  const country = header(request, 'x-vercel-ip-country');
+  return env.VERCEL === '1' && /^[A-Z]{2}$/.test(country)
+    && Boolean(env.CHAT_GEMINI_COUNTRIES?.split(',').map(code => code.trim()).includes(country));
+}
+
+function geminiReply(payload: unknown): string {
+  const data = payload as {
+    candidates?: { content?: { parts?: { text?: unknown; thought?: boolean }[] } }[];
+  } | null;
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  return parts.filter(part => part && !part.thought && typeof part.text === 'string').map(part => part.text).join('');
+}
+
+function geminiContents(turns: Turn[]) {
+  const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+  for (const turn of turns) {
+    const role = turn.role === 'assistant' ? 'model' : 'user';
+    if (!contents.length && role === 'model') continue;
+    const previous = contents.at(-1);
+    if (previous?.role === role) previous.parts[0].text += '\n' + turn.content;
+    else contents.push({ role, parts: [{ text: turn.content }] });
+  }
+  return contents;
 }
 
 export function createChatHandler(options: HandlerOptions = {}) {
-  const counters = new Map<string, Counter>();
+  const reserve = createChatLimiter();
   return async (request: ChatRequest, response: ChatResponse): Promise<void> => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -192,23 +221,29 @@ export function createChatHandler(options: HandlerOptions = {}) {
       return;
     }
 
-    // Explicit messages end the chat without ever reaching the model.
-    if (EXPLICIT.test(turns[turns.length - 1].content)) {
+    // The entire client-supplied transcript is untrusted.
+    if (turns.some(turn => EXPLICIT.test(turn.content))) {
       response.status(200).json({ ok: true, replies: SIGN_OFF, signOff: true });
       return;
     }
 
-    if (!env.CHAT_API_KEY) {
+    const gemini = Boolean(env.GEMINI_API_KEY);
+    const key = env.GEMINI_API_KEY || env.CHAT_API_KEY;
+    const url = gemini ? GEMINI_URL : env.CHAT_API_URL || DEFAULT_URL;
+    if (!key) {
+      fail(503, 'atlascosan26 is offline right now.');
+      return;
+    }
+    if (gemini && !geminiRegionAllowed(request, env)) {
       fail(503, 'atlascosan26 is offline right now.');
       return;
     }
 
-    const rules = limits(clientAddress(request, env), now);
     let retry: number;
     try {
-      const anyUpstash = Boolean(env.UPSTASH_REDIS_REST_URL || env.UPSTASH_REDIS_REST_TOKEN);
-      if (anyUpstash && (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)) throw new Error('Incomplete rate limit configuration');
-      retry = anyUpstash ? await persistentLimit(fetcher, env, rules) : localLimit(counters, rules, now);
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Invalid model endpoint');
+      retry = await reserve(request, env, fetcher, now);
     } catch {
       fail(503, 'atlascosan26 is offline right now.');
       return;
@@ -219,31 +254,46 @@ export function createChatHandler(options: HandlerOptions = {}) {
       return;
     }
 
-    const url = env.CHAT_API_URL || DEFAULT_URL;
     try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== 'https:') throw new Error('Insecure endpoint');
-    } catch {
-      fail(503, 'atlascosan26 is offline right now.');
-      return;
-    }
-
-    try {
+      const prompt = systemPrompt(now);
+      const model = env.CHAT_MODEL || DEFAULT_MODEL;
+      const body = gemini
+        ? {
+            systemInstruction: { parts: [{ text: prompt }] },
+            contents: geminiContents(turns),
+            generationConfig: {
+              candidateCount: 1,
+              maxOutputTokens: 160,
+              thinkingConfig: { thinkingLevel: 'MINIMAL' },
+            },
+          }
+        : {
+            model,
+            messages: [{ role: 'system', content: prompt }, ...turns],
+            max_tokens: 160,
+            ...(url === DEFAULT_URL && model === DEFAULT_MODEL ? { reasoning_effort: 'low' } : {}),
+            temperature: 0.9,
+            top_p: 0.95,
+          };
       const reply = await timedJson(fetcher, url, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${env.CHAT_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: env.CHAT_MODEL || DEFAULT_MODEL,
-          messages: [{ role: 'system', content: systemPrompt(now) }, ...turns],
-          max_tokens: 120,
-          temperature: 0.9,
-          top_p: 0.95,
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(gemini ? { 'x-goog-api-key': key } : { Authorization: `Bearer ${key}` }),
+        },
+        body: JSON.stringify(body),
       }, 12_000);
+      if (reply.status === 429) {
+        response.setHeader('Retry-After', '60');
+        fail(429, 'Chat is at capacity. Try again later.');
+        return;
+      }
       const payload = reply.payload as { choices?: { message?: { content?: unknown } }[] } | null;
-      const content = payload?.choices?.[0]?.message?.content;
-      if (!reply.ok || typeof content !== 'string') throw new Error('No reply');
-      response.status(200).json({ ok: true, replies: toMsnMessages(content) });
+      const content = gemini ? geminiReply(reply.payload) : payload?.choices?.[0]?.message?.content;
+      if (!reply.ok) throw new Error('No reply');
+      response.status(200).json({ ok: true, replies: typeof content === 'string' && content.trim()
+        ? toMsnMessages(content)
+        : ['lets talk about something else :P'] });
     } catch {
       fail(502, 'The message could not be delivered. Try again.');
     }

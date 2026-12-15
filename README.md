@@ -71,13 +71,13 @@ Project links use fragments, for example `https://atlascosan.com/#projects/ai-db
 
 ## Configure the atlascosan26 chat
 
-The chat calls any OpenAI-compatible chat-completions endpoint from the `api/chat.ts` serverless function, so the key never reaches the browser. By default it uses Groq's free tier with `llama-3.1-8b-instant`:
+For a private Gemini test, create an [AI Studio API key](https://aistudio.google.com/apikey) in a dedicated project and put it in your ignored `.env.local` as `GEMINI_API_KEY`. Run `npm run dev` and use the localhost URL. Keep Cloud Billing unlinked to stay on the free tier. The server uses Gemini 3.5 Flash-Lite with a short reply budget and no tools. The key stays on the server.
 
-1. Create a free API key at [console.groq.com](https://console.groq.com/keys).
-2. In Vercel, add the environment variable `CHAT_API_KEY` with that key, then redeploy.
-3. Optionally set `CHAT_API_URL` and `CHAT_MODEL` to use another provider with a free tier, such as Google Gemini's OpenAI-compatible endpoint (see `.env.example`).
+Check [Google's Gemini API terms](https://aistudio.google.com/docs/terms) before turning it on for visitors. Google restricts unpaid public API clients in the EEA, UK, and Switzerland, imposes age and regional restrictions, and may use free-tier chats to improve its products. On Vercel, Gemini stays offline unless `CHAT_GEMINI_COUNTRIES` explicitly includes the visitor's country. The country gate is not an age check. For a permitted rollout, scope the key and country setting to Production and redeploy. A Groq key can instead be configured as `CHAT_API_KEY`; the Groq default is `openai/gpt-oss-20b`. See `.env.example` for provider overrides.
 
-Without a key, atlascosan26 simply shows as offline and the rest of the site is unaffected. Each visitor gets 60 messages an hour, the whole site 2,500 a day, and the window itself stops after 30 messages per visit; the optional Upstash settings make these limits shared across Vercel instances. For local testing put the same variables in `.env.local`.
+All deployed chat requests require `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Use one regional Upstash database for the deployment. One atomic Redis operation reserves each model attempt across Vercel instances. If Redis is unconfigured or fails, chat stays offline. The site allows up to 4 model calls in any minute and 40 in any 24 hours. Each IP or IPv6 /64 gets at most 3 per minute and 10 per hour. Failed provider calls still count, and the server does not retry them. Compare these limits with your [actual project quotas](https://aistudio.google.com/rate-limit) and lower `CHAT_SITE_MINUTE_LIMIT` and `CHAT_SITE_DAILY_LIMIT` if needed.
+
+These caps bound model use. Coordinated traffic can still exhaust the shared allowance or hit Vercel and Redis before the limiter answers. For a public rollout, consider a [Vercel Firewall rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on `POST /api/chat` to drop bursts before the function runs. Use a dedicated Gemini project so the portfolio's chat does not share quotas with other apps.
 
 ## Configure MSN email delivery
 

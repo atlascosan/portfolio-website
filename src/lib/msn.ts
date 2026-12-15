@@ -11,7 +11,7 @@ export type Speaker = 'atlas' | 'you' | 'system';
 export type Line = { id: number; from: Speaker; text: string; at: number; nudge?: boolean };
 export type Presence = 'online' | 'offline' | 'signed-out';
 
-type State = { lines: Line[]; typing: boolean; presence: Presence; sent: number; opened: boolean; busy: boolean };
+type State = { lines: Line[]; typing: boolean; presence: Presence; sent: number; opened: boolean; busy: boolean; retryAt: number };
 
 /** Visitor messages per visit before he has to get off the phone line. */
 export const MAX_MESSAGES = 30;
@@ -27,7 +27,8 @@ const NUDGE_REPLIES = ['omg stop nudging me xD', 'ok ok im here lol', 'NUDGE WAR
 const IDLE_LINES = ['u there? :P', 'hellooo?? lol'];
 const SIGN_OFF = ['gtg my mum needs the phone line :(', 'bye!! add me on myspace :D'];
 
-let state: State = { lines: [], typing: false, presence: 'online', sent: 0, opened: false, busy: false };
+const initialState: State = { lines: [], typing: false, presence: 'online', sent: 0, opened: false, busy: false, retryAt: 0 };
+let state = initialState;
 let nextId = 1;
 const listeners = new Set<() => void>();
 
@@ -99,12 +100,12 @@ export function transcript(lines: Line[]): { role: 'user' | 'assistant'; content
   return lines
     .filter(line => line.from !== 'system' && !line.nudge)
     .map(line => ({ role: line.from === 'you' ? 'user' as const : 'assistant' as const, content: line.text.slice(0, 400) }))
-    .slice(-16);
+    .slice(-8);
 }
 
 export async function send(text: string, hooks: Hooks) {
   const message = text.trim().slice(0, 400);
-  if (!message || state.busy || state.presence === 'signed-out') return;
+  if (!message || state.busy || state.retryAt > Date.now() || state.presence === 'signed-out') return;
   push('you', message);
   set({ sent: state.sent + 1, busy: true });
 
@@ -123,6 +124,12 @@ export async function send(text: string, hooks: Hooks) {
       signal: AbortSignal.timeout(20_000),
     });
     const data = await response.json().catch(() => null) as { ok?: boolean; replies?: unknown; signOff?: boolean } | null;
+    if (response.status === 429) {
+      const retrySeconds = Number(response.headers.get('Retry-After')) || 60;
+      set({ sent: state.sent - 1, retryAt: Date.now() + 1_000 * Math.min(86_400, Math.max(1, retrySeconds)) });
+      push('system', 'Chat has reached its message limit. Please try again later or message the real Atlas.');
+      return;
+    }
     if (response.status === 503) {
       set({ presence: 'offline' });
       push('system', 'atlascosan26 appears to be offline. Your message could not be delivered.');
@@ -171,5 +178,5 @@ export function segments(text: string): Segment[] {
 
 /** For tests: start a fresh visit. */
 export function resetChat() {
-  state = { lines: [], typing: false, presence: 'online', sent: 0, opened: false, busy: false };
+  state = initialState;
 }

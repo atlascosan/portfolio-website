@@ -31,6 +31,7 @@ export default function Chat() {
   const state = useSyncExternalStore(chatStore.subscribe, chatStore.get);
   const [draft, setDraft] = useState('');
   const [picker, setPicker] = useState(false);
+  const [elapsedRetryAt, setElapsedRetryAt] = useState(0);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -49,6 +50,13 @@ export default function Chat() {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' });
   }, [state.lines.length, state.typing]);
 
+  useEffect(() => {
+    if (!state.retryAt) return;
+    const timer = window.setTimeout(() => setElapsedRetryAt(state.retryAt), Math.max(0, state.retryAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [state.retryAt]);
+  const coolingDown = state.retryAt > elapsedRetryAt;
+
   // If the visitor goes quiet after his message, he nudges once.
   const last = state.lines[state.lines.length - 1];
   useEffect(() => {
@@ -59,12 +67,12 @@ export default function Chat() {
 
   const submit = useCallback((event?: FormEvent) => {
     event?.preventDefault();
-    if (!draft.trim() || state.busy) return;
+    if (!draft.trim() || state.busy || coolingDown || state.presence === 'signed-out') return;
     sound.play('send');
     void send(draft, hooks.current);
     setDraft('');
     setPicker(false);
-  }, [draft, state.busy]);
+  }, [draft, state.busy, state.presence, coolingDown]);
 
   function keys(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -141,7 +149,7 @@ export default function Chat() {
           onChange={event => setDraft(event.target.value)}
           onKeyDown={keys}
         />
-        <button className="xp-button is-default" type="submit" disabled={disabled || state.busy || !draft.trim()}>Send</button>
+        <button className="xp-button is-default" type="submit" disabled={disabled || state.busy || coolingDown || !draft.trim()}>Send</button>
       </form>
       <footer className="status-bar"><span role="status">{state.typing ? 'atlascosan26 is writing a message…' : stamp}</span></footer>
     </div>
