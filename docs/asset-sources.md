@@ -35,6 +35,8 @@ The following XP icons are copied from the [WinXpIcons collection](https://githu
 
 The user avatar and Windows emblem come from [ShizukuIchi/winXP's icon assets](https://github.com/ShizukuIchi/winXP/tree/master/src/assets/windowsIcons). This portfolio is a Windows XP inspired interface.
 
+The language profiles use the square [United Kingdom](https://github.com/lipis/flag-icons/blob/v7.8.0/flags/1x1/gb.svg) and [Türkiye](https://github.com/lipis/flag-icons/blob/v7.8.0/flags/1x1/tr.svg) flags from flag-icons 7.8.0. The MIT license is retained at `public/assets/licenses/flag-icons-LICENSE.txt`.
+
 ## Typography and portfolio files
 
 Interface type is Tahoma, Trebuchet MS and Franklin Gothic where installed. Fallbacks: **Wine Tahoma** regular and bold (`public/assets/fonts/wine-tahoma*.ttf`), taken from [ReactOS's copy of the Wine fonts](https://github.com/reactos/reactos/tree/master/media/fonts), licensed LGPL-2.1 (the licence text is embedded in the font files); and **Libre Franklin**, bundled through `@fontsource/libre-franklin` under the SIL Open Font License.

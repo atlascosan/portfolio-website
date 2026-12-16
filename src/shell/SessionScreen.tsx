@@ -18,6 +18,11 @@ type Props = {
 
 const EXIT_MS = 420;
 
+const PROFILE_FLAGS: Record<Locale, string> = {
+  en: '/assets/icons/flag-gb.svg',
+  tr: '/assets/icons/flag-tr.svg',
+};
+
 function Brand() {
   const { t } = useLocale();
   return (
@@ -29,10 +34,14 @@ function Brand() {
   );
 }
 
-function UserTile({ status, name = profile.name }: { status: string; name?: string }) {
+function UserTile({ status, name = profile.name, language }: { status: string; name?: string; language?: Locale }) {
   return (
     <div className="session-user">
-      <span className="session-avatar"><Icon name="user" size={48} /></span>
+      <span className="session-avatar">
+        {language
+          ? <img className="session-profile-flag" src={PROFILE_FLAGS[language]} width={52} height={52} alt="" draggable={false} />
+          : <Icon name="user" size={48} />}
+      </span>
       <span className="session-user-text"><strong>{name}</strong><small>{status}</small></span>
     </div>
   );
@@ -162,10 +171,10 @@ export default function SessionScreen({ phase, restarting, onLogOn, onTurnOff, o
         <div className="session-divider" aria-hidden="true" />
         <div className="session-profiles">
           <button ref={focusTarget} className="session-user-button" lang="en" onClick={() => onLogOn('en')}>
-            <UserTile name="English" status="English desktop" />
+            <UserTile name="English" status="English desktop" language="en" />
           </button>
           <button className="session-user-button" lang="tr" onClick={() => onLogOn('tr')}>
-            <UserTile name="Türkçe" status="Türkçe masaüstü" />
+            <UserTile name="Türkçe" status="Türkçe masaüstü" language="tr" />
           </button>
         </div>
       </Frame>
