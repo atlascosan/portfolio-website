@@ -1,31 +1,9 @@
 import { SocketAddress, isIP } from 'node:net';
-import { randomUUID } from 'node:crypto';
-import { hash, header, timedJson, type Environment, type Fetcher, type GuardedRequest } from './guard.js';
+import { hash, header, type Environment, type GuardedRequest } from './guard.js';
 
 type Rule = { key: string; maximum: number; seconds: number };
 
 export const CHAT_LIMITS = { sitePerMinute: 4, sitePerDay: 40, visitorPerMinute: 3, visitorPerHour: 10 } as const;
-
-// Make the check and reservation one atomic Redis operation. Use Redis's clock
-// and rolling windows so concurrent Vercel instances can't double a boundary.
-// Check the site budgets first and create visitor keys only for admitted calls.
-const RESERVE = `
-local time = redis.call('TIME')
-local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
-for i, key in ipairs(KEYS) do
-  local window = tonumber(ARGV[i * 2 + 1]) * 1000
-  redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
-  if redis.call('ZCARD', key) >= tonumber(ARGV[i * 2]) then
-    local first = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
-    return math.max(1, math.ceil((tonumber(first[2]) + window - now) / 1000))
-  end
-end
-for i, key in ipairs(KEYS) do
-  redis.call('ZADD', key, now, ARGV[1])
-  redis.call('EXPIRE', key, tonumber(ARGV[i * 2 + 1]))
-end
-return 0
-`;
 
 function visitorNetwork(request: GuardedRequest, env: Environment): string {
   // Vercel supplies this header. For local testing use the actual socket.
@@ -54,7 +32,9 @@ function budget(value: string | undefined, ceiling: number): number {
 
 export function createChatLimiter() {
   const local = new Map<string, number[]>();
-  return async (request: GuardedRequest, env: Environment, fetcher: Fetcher, now: number): Promise<number> => {
+  // One synchronous check and reservation per process. Only admitted calls
+  // allocate entries, so the 24-hour budget also bounds memory per instance.
+  return (request: GuardedRequest, env: Environment, now: number): number => {
     const ip = hash(visitorNetwork(request, env));
     const rules: Rule[] = [
       { key: 'site:day', maximum: budget(env.CHAT_SITE_DAILY_LIMIT, CHAT_LIMITS.sitePerDay), seconds: 86_400 },
@@ -62,33 +42,6 @@ export function createChatLimiter() {
       { key: `visitor:hour:${ip}`, maximum: CHAT_LIMITS.visitorPerHour, seconds: 3_600 },
       { key: `visitor:minute:${ip}`, maximum: CHAT_LIMITS.visitorPerMinute, seconds: 60 },
     ];
-    const url = env.UPSTASH_REDIS_REST_URL;
-    const token = env.UPSTASH_REDIS_REST_TOKEN;
-    if (url && token) {
-      const redis = new URL(url);
-      if (redis.protocol !== 'https:' || !redis.hostname.endsWith('.upstash.io') || redis.username || redis.password || redis.port) {
-        throw new Error('Invalid chat limiter URL');
-      }
-      const command = ['EVAL', RESERVE, String(rules.length), ...rules.map(rule => `portfolio:chat:v2:${rule.key}`),
-        randomUUID(), ...rules.flatMap(rule => [String(rule.maximum), String(rule.seconds)])];
-      const result = await timedJson(fetcher, redis.origin, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(command),
-      }, 2_500);
-      const seconds = (result.payload as { result?: unknown } | null)?.result;
-      if (!result.ok || typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 0 || seconds > 86_400) {
-        throw new Error('Chat limiter unavailable');
-      }
-      return seconds;
-    }
-
-    // Preview and production need a shared budget. Partial configuration is
-    // also an error during development.
-    if (url || token || env.VERCEL_ENV === 'production' || env.VERCEL_ENV === 'preview'
-      || env.NODE_ENV === 'production' || (env.VERCEL === '1' && env.VERCEL_ENV !== 'development')) {
-      throw new Error('Shared chat limiter required');
-    }
     for (const [key, times] of local) {
       if (now - times[times.length - 1] >= 86_400_000) local.delete(key);
     }

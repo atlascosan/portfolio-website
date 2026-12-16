@@ -198,6 +198,7 @@ function geminiContents(turns: Turn[]) {
 
 export function createChatHandler(options: HandlerOptions = {}) {
   const reserve = createChatLimiter();
+  let cooldownUntil = 0;
   return async (request: ChatRequest, response: ChatResponse): Promise<void> => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -247,12 +248,17 @@ export function createChatHandler(options: HandlerOptions = {}) {
       fail(503, 'atlascosan26 is offline right now.');
       return;
     }
+    if (now < cooldownUntil) {
+      response.setHeader('Retry-After', String(Math.ceil((cooldownUntil - now) / 1000)));
+      fail(429, 'Chat is at capacity. Try again later.');
+      return;
+    }
 
     let retry: number;
     try {
       const parsed = new URL(url);
       if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Invalid model endpoint');
-      retry = await reserve(request, env, fetcher, now);
+      retry = reserve(request, env, now);
     } catch {
       fail(503, 'atlascosan26 is offline right now.');
       return;
@@ -293,6 +299,7 @@ export function createChatHandler(options: HandlerOptions = {}) {
         body: JSON.stringify(body),
       }, 12_000);
       if (reply.status === 429) {
+        cooldownUntil = (options.now ?? Date.now)() + 60_000;
         response.setHeader('Retry-After', '60');
         fail(429, 'Chat is at capacity. Try again later.');
         return;

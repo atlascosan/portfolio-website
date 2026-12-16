@@ -107,7 +107,6 @@ describe('chat endpoint', () => {
   });
 
   const geminiEnv = { VERCEL: '1', VERCEL_ENV: 'production', GEMINI_API_KEY: 'gemini-test', CHAT_GEMINI_COUNTRIES: 'TR' };
-  const redisEnv = { UPSTASH_REDIS_REST_URL: 'https://test.upstash.io', UPSTASH_REDIS_REST_TOKEN: 'redis-test' };
 
   function geminiRequest(country: string) {
     const h = harness(hello);
@@ -116,13 +115,12 @@ describe('chat endpoint', () => {
     return h;
   }
 
-  it('keeps deployed Gemini offline without shared limits or an enabled country', async () => {
+  it('keeps deployed Gemini offline outside the enabled countries', async () => {
     const fetcher = vi.fn<typeof fetch>();
     const cases = [
-      { env: geminiEnv, country: 'TR' },
-      { env: { ...geminiEnv, ...redisEnv }, country: 'GB' },
-      { env: { ...geminiEnv, ...redisEnv, CHAT_GEMINI_COUNTRIES: '' }, country: 'TR' },
-      { env: { ...geminiEnv, ...redisEnv }, country: '' },
+      { env: geminiEnv, country: 'GB' },
+      { env: { ...geminiEnv, CHAT_GEMINI_COUNTRIES: '' }, country: 'TR' },
+      { env: geminiEnv, country: '' },
     ];
     for (const { env, country } of cases) {
       const h = geminiRequest(country);
@@ -132,27 +130,33 @@ describe('chat endpoint', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it.each([[15, 429], [null, 503]])('stops before Gemini when the quota store returns %s', async (reservation, status) => {
-    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ result: reservation }));
-    const h = geminiRequest('TR');
-    await createChatHandler({ env: { ...geminiEnv, ...redisEnv }, fetch: fetcher })(h.request, h.response);
-    expect(h.result.status).toBe(status);
+  it('enforces the rolling daily budget across visitors and languages in a production instance', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ candidates: [] }));
+    let now = 86_399_000;
+    const handler = createChatHandler({ env: { ...geminiEnv, CHAT_SITE_DAILY_LIMIT: '1' }, fetch: fetcher, now: () => now });
+    const first = geminiRequest('TR');
+    await handler(first.request, first.response);
+    expect(first.result.status).toBe(200);
+
+    now += 60_000;
+    const second = geminiRequest('TR');
+    second.request.headers['x-vercel-forwarded-for'] = '192.0.2.6';
+    second.request.body = { ...hello, locale: 'tr' };
+    await handler(second.request, second.response);
+    expect(second.result.status).toBe(429);
+    expect(second.result.headers['Retry-After']).toBe('86340');
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher.mock.calls[0][0]).toBe(redisEnv.UPSTASH_REDIS_REST_URL);
-    if (status === 429) expect(h.result.headers['Retry-After']).toBe('15');
   });
 
-  it('reserves budget first, pins Gemini credentials and model, and never shows the thought text', async () => {
+  it('calls Gemini directly in production with a pinned endpoint and never shows thought text', async () => {
     const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(Response.json({ result: 0 }))
       .mockResolvedValueOnce(Response.json({
         candidates: [{ content: { parts: [{ text: 'internal reasoning', thought: true }, { text: 'Hey THERE :D' }] } }],
       }));
     const h = geminiRequest('TR');
-    await createChatHandler({ env: { ...geminiEnv, ...redisEnv, CHAT_API_URL: 'https://example.com', CHAT_MODEL: 'other-model' }, fetch: fetcher })(h.request, h.response);
+    await createChatHandler({ env: { ...geminiEnv, CHAT_API_URL: 'https://example.com', CHAT_MODEL: 'other-model' }, fetch: fetcher })(h.request, h.response);
     expect(h.result).toMatchObject({ status: 200, body: { replies: ['hey there :D'] } });
-    expect(fetcher.mock.calls[0][0]).toBe(redisEnv.UPSTASH_REDIS_REST_URL);
-    const [target, init] = fetcher.mock.calls[1];
+    const [target, init] = fetcher.mock.calls[0];
     expect(target).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
     expect(init).toMatchObject({ redirect: 'error', headers: { 'x-goog-api-key': 'gemini-test' } });
     const body = JSON.parse(String(init?.body));
@@ -161,28 +165,36 @@ describe('chat endpoint', () => {
       generationConfig: { maxOutputTokens: 160, thinkingConfig: { thinkingLevel: 'MINIMAL' } },
     });
     expect(body).not.toHaveProperty('tools');
-    expect(fetcher).toHaveBeenCalledTimes(2);
-  });
-
-  it('honors a provider 429 without retrying', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 429 }));
-    const h = harness(hello);
-    await createChatHandler({ env, fetch: fetcher })(h.request, h.response);
-    expect(h.result).toMatchObject({ status: 429, headers: { 'Retry-After': '60' } });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the Turkish profile for Gemini replies without changing the quota reservation', async () => {
+  it('pauses provider calls for a minute after a 429 without retrying', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 429 }));
+    let now = 1_000_000;
+    const handler = createChatHandler({ env: geminiEnv, fetch: fetcher, now: () => now });
+    const first = geminiRequest('TR');
+    await handler(first.request, first.response);
+    expect(first.result).toMatchObject({ status: 429, headers: { 'Retry-After': '60' } });
+    now += 3_000;
+    const second = geminiRequest('TR');
+    await handler(second.request, second.response);
+    expect(second.result).toMatchObject({ status: 429, headers: { 'Retry-After': '57' } });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    now += 57_000;
+    const third = geminiRequest('TR');
+    await handler(third.request, third.response);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the Turkish profile for direct Gemini replies', async () => {
     const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(Response.json({ result: 0 }))
       .mockResolvedValueOnce(Response.json({
         candidates: [{ content: { parts: [{ text: 'IŞIKLAR AÇIK, SATRANÇ OYNUYORUM :D' }] } }],
       }));
     const h = geminiRequest('TR');
     h.request.body = { locale: 'tr', messages: [{ role: 'user', content: 'what are you playing?' }] };
-    await createChatHandler({ env: { ...geminiEnv, ...redisEnv }, fetch: fetcher })(h.request, h.response);
-    expect(fetcher.mock.calls[0][0]).toBe(redisEnv.UPSTASH_REDIS_REST_URL);
-    const body = JSON.parse(String(fetcher.mock.calls[1][1]?.body));
+    await createChatHandler({ env: geminiEnv, fetch: fetcher })(h.request, h.response);
+    const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(body.systemInstruction.parts[0].text).toContain('Her yanıtı doğal Türkçeyle yaz.');
     expect(h.result.body).toEqual({ ok: true, replies: ['ışıklar açık, satranç oynuyorum :D'] });
   });
