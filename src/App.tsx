@@ -6,16 +6,28 @@ import { releaseSplash, showSplash } from './lib/startup';
 import Desktop from './shell/Desktop';
 import SessionScreen, { type Phase } from './shell/SessionScreen';
 import Wallpaper from './shell/Wallpaper';
+import { LocaleContext } from './lib/i18n';
+import { isLocale, type Locale } from './lib/locale';
+import { resetChat } from './lib/msn';
 
-const BOOTED_KEY = 'atlas-xp-booted';
+const LOCALE_KEY = 'atlas-xp-profile';
 /** How long the visitor must be idle before the screen saver starts. */
 const SCREENSAVER_AFTER_MS = 5 * 60_000;
 
-function bootedThisSession(): boolean {
+function savedProfile(): Locale | null {
   try {
-    return sessionStorage.getItem(BOOTED_KEY) === '1';
+    const saved = sessionStorage.getItem(LOCALE_KEY);
+    return isLocale(saved) ? saved : null;
   } catch {
-    return false;
+    return null;
+  }
+}
+
+function clearSavedProfile() {
+  try {
+    sessionStorage.removeItem(LOCALE_KEY);
+  } catch {
+    // The selector still works when storage is unavailable.
   }
 }
 
@@ -27,6 +39,8 @@ function bootedThisSession(): boolean {
 export default function App() {
   const [settings, updateSettings, resetSettings] = useSettings();
   const [phase, setPhase] = useState<Phase>('booting');
+  const [profile, setProfile] = useState(savedProfile);
+  const locale = profile ?? 'en';
   const [wallpaperReady, setWallpaperReady] = useState(false);
   const [covered, setCovered] = useState(false);
   /** Each log-on is a fresh session with a clean desktop. */
@@ -39,19 +53,24 @@ export default function App() {
   motion.reduced = settings.reducedMotion;
   sound.setEnabled(settings.sound);
 
-  // booting → welcome (or straight to the desktop on a reload in the same tab)
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = locale === 'tr' ? 'Atlas Deha Coşan | Masaüstüm' : 'Atlas Deha Coşan | My Desktop';
+  }, [locale]);
+
+  // A new session, restart or power-on asks which profile to use.
   useEffect(() => {
     if (phase !== 'booting' || !wallpaperReady) return;
-    const quick = firstBoot.current && bootedThisSession();
+    const quick = firstBoot.current && profile !== null;
     return releaseSplash({
       minimumMs: quick ? 450 : firstBoot.current ? 1100 : 1900,
       reducedMotion: settings.reducedMotion,
       onReleased: () => {
         firstBoot.current = false;
-        setPhase(quick ? 'desktop' : 'welcome');
+        setPhase(quick ? 'desktop' : 'login');
       },
     });
-  }, [phase, wallpaperReady, settings.reducedMotion]);
+  }, [phase, wallpaperReady, settings.reducedMotion, profile]);
 
   // welcome → desktop, after a beat or on any key or click
   useEffect(() => {
@@ -85,11 +104,11 @@ export default function App() {
   useEffect(() => {
     if (phase !== 'desktop') return;
     try {
-      sessionStorage.setItem(BOOTED_KEY, '1');
+      sessionStorage.setItem(LOCALE_KEY, locale);
     } catch {
       // Without storage every load simply plays the full welcome.
     }
-  }, [phase]);
+  }, [phase, locale]);
 
   // Screen saver after a long idle spell — never while motion is reduced.
   useEffect(() => {
@@ -109,23 +128,29 @@ export default function App() {
 
   const logOff = useCallback(() => {
     sound.play('shutdown');
+    clearSavedProfile();
+    resetChat();
     setSession(current => current + 1);
     setPhase('login');
   }, []);
 
-  const logOn = useCallback(() => {
+  const logOn = useCallback((selected: Locale) => {
+    resetChat();
+    setProfile(selected);
     sound.play('logon');
     setPhase('welcome');
   }, []);
 
   const turnOff = useCallback(() => {
     sound.play('shutdown');
+    clearSavedProfile();
     setRestarting(false);
     setPhase('shutdown');
   }, []);
 
   const restart = useCallback(() => {
     sound.play('shutdown');
+    clearSavedProfile();
     setRestarting(true);
     setPhase('shutdown');
   }, []);
@@ -142,6 +167,7 @@ export default function App() {
   const desktopVisible = phase === 'desktop' || phase === 'welcome';
 
   return (
+    <LocaleContext.Provider value={locale}>
     <div className={`computer ${settings.reducedMotion ? 'reduce-motion' : ''}`} data-phase={phase}>
       <Wallpaper
         mode={settings.wallpaper}
@@ -150,7 +176,7 @@ export default function App() {
         onReady={markReady}
       />
       <Desktop
-        key={session}
+        key={`${session}:${locale}`}
         live={phase === 'desktop'}
         settings={settings}
         updateSettings={updateSettings}
@@ -164,5 +190,6 @@ export default function App() {
       <SessionScreen phase={phase} restarting={restarting} onLogOn={logOn} onTurnOff={turnOff} onPowerOn={powerOn} onWake={wake} />
       {settings.crt && <div className="crt" aria-hidden="true"><i className="crt-roll" /></div>}
     </div>
+    </LocaleContext.Provider>
   );
 }

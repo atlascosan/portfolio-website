@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { apps, desktopApps, programs, type AppId } from '../data/apps';
 import { profile, site } from '../data/portfolio';
@@ -15,6 +16,7 @@ type Props = {
 const PLACES = desktopApps.filter(app => ['projects', 'experience', 'education', 'skills', 'cv'].includes(app.id));
 
 export default function StartMenu({ onOpen, onDismiss, onHelp, onLogOff, onPower }: Props) {
+  const { t } = useLocale();
   const [allPrograms, setAllPrograms] = useState(false);
   const menu = useRef<HTMLElement>(null);
 
@@ -35,8 +37,8 @@ export default function StartMenu({ onOpen, onDismiss, onHelp, onLogOff, onPower
 
   return (
     <>
-      <button className="start-dismiss" aria-label="Close Start menu" tabIndex={-1} onClick={onDismiss} />
-      <nav ref={menu} className="start-menu" aria-label="Start menu" onKeyDown={navigate}>
+      <button className="start-dismiss" aria-label={t("Close Start menu")} tabIndex={-1} onClick={onDismiss} />
+      <nav ref={menu} className="start-menu" aria-label={t("Start menu")} onKeyDown={navigate}>
         <header>
           <span className="start-avatar"><Icon name="user" size={42} /></span>
           <strong>{profile.name}</strong>
@@ -44,45 +46,45 @@ export default function StartMenu({ onOpen, onDismiss, onHelp, onLogOff, onPower
         <div className="start-columns">
           <div className="start-left">
             <a className="start-pinned" href={profile.linkedin} target="_blank" rel="noreferrer">
-              <Icon name="computer" size={32} /><span><strong>Internet</strong><small>My LinkedIn profile</small></span>
+              <Icon name="computer" size={32} /><span><strong>{t("Internet")}</strong><small>{t("My LinkedIn profile")}</small></span>
             </a>
             <button className="start-pinned" onClick={() => onOpen('mail')}>
-              <Icon name="mail" size={32} /><span><strong>E-mail</strong><small>Outlook Express</small></span>
+              <Icon name="mail" size={32} /><span><strong>{t("E-mail")}</strong><small>Outlook Express</small></span>
             </button>
             <div className="start-separator" />
             <button onClick={() => onOpen('msn')}><Icon name="msn" size={32} /><span>MSN Messenger</span></button>
-            <button onClick={() => onOpen('terminal')}><Icon name="terminal" size={32} /><span>Command Prompt</span></button>
-            <button onClick={() => onOpen('solitaire')}><Icon name="solitaire.svg" size={32} /><span>Solitaire</span></button>
-            <button onClick={() => onOpen('chess')}><Icon name="chess.svg" size={32} /><span>Chess<small>Play Atlas at 12, 15 or 22</small></span></button>
-            <button onClick={() => onOpen('doom')}><Icon name="doom.svg" size={32} /><span>Doom<small>The real engine, in WebAssembly</small></span></button>
-            <a href={profile.github} target="_blank" rel="noreferrer"><Icon name="folder" size={32} /><span>My GitHub<small>github.com/atlascosan</small></span></a>
+            <button onClick={() => onOpen('terminal')}><Icon name="terminal" size={32} /><span>{t("Command Prompt")}</span></button>
+            <button onClick={() => onOpen('solitaire')}><Icon name="solitaire.svg" size={32} /><span>{t("Solitaire")}</span></button>
+            <button onClick={() => onOpen('chess')}><Icon name="chess.svg" size={32} /><span>{t("Chess")}<small>{t("Play Atlas at 12, 15 or 22")}</small></span></button>
+            <button onClick={() => onOpen('doom')}><Icon name="doom.svg" size={32} /><span>Doom<small>{t("The real engine, in WebAssembly")}</small></span></button>
+            <a href={profile.github} target="_blank" rel="noreferrer"><Icon name="folder" size={32} /><span>{t("My GitHub")}<small>github.com/atlascosan</small></span></a>
             <div className="start-spacer" />
             <div className="start-separator" />
             <button className="start-all-programs" aria-expanded={allPrograms} onClick={() => setAllPrograms(open => !open)}>
-              <strong>All Programs</strong><span className="start-arrow" aria-hidden="true" />
+              <strong>{t("All Programs")}</strong><span className="start-arrow" aria-hidden="true" />
             </button>
           </div>
           <div className="start-right">
             {PLACES.map((app, index) => (
-              <button key={app.id} className={index < 2 ? 'start-strong' : ''} onClick={() => onOpen(app.id)}><Icon name={app.icon} size={24} /><span>{app.label}</span></button>
+              <button key={app.id} className={index < 2 ? 'start-strong' : ''} onClick={() => onOpen(app.id)}><Icon name={app.icon} size={24} /><span>{t(app.label)}</span></button>
             ))}
             <div className="start-separator" />
-            <button onClick={() => onOpen('settings')}><Icon name="computer" size={24} /><span>Control Panel</span></button>
+            <button onClick={() => onOpen('settings')}><Icon name="computer" size={24} /><span>{t("Control Panel")}</span></button>
             <div className="start-separator" />
-            <button onClick={onHelp}><span className="start-help-icon" aria-hidden="true">?</span><span>Help and Support</span></button>
-            <a href={site.repository} target="_blank" rel="noreferrer"><Icon name="terminal" size={24} /><span>View Source…</span></a>
+            <button onClick={onHelp}><span className="start-help-icon" aria-hidden="true">?</span><span>{t("Help and Support")}</span></button>
+            <a href={site.repository} target="_blank" rel="noreferrer"><Icon name="terminal" size={24} /><span>{t("View Source…")}</span></a>
           </div>
           {allPrograms && (
-            <div className="start-programs" role="menu" aria-label="All Programs">
+            <div className="start-programs" role="menu" aria-label={t("All Programs")}>
               {programs.map(id => (
-                <button key={id} role="menuitem" onClick={() => onOpen(id)}><Icon name={apps[id].icon} size={16} /><span>{apps[id].title}</span></button>
+                <button key={id} role="menuitem" onClick={() => onOpen(id)}><Icon name={apps[id].icon} size={16} /><span>{t(apps[id].title)}</span></button>
               ))}
             </div>
           )}
         </div>
         <footer>
-          <button onClick={onLogOff}><span className="start-glyph start-glyph-logoff" aria-hidden="true" />Log Off</button>
-          <button onClick={onPower}><span className="start-glyph start-glyph-power" aria-hidden="true" />Turn Off Computer</button>
+          <button onClick={onLogOff}><span className="start-glyph start-glyph-logoff" aria-hidden="true" />{t("Log Off")}</button>
+          <button onClick={onPower}><span className="start-glyph start-glyph-power" aria-hidden="true" />{t("Turn Off Computer")}</button>
         </footer>
       </nav>
     </>

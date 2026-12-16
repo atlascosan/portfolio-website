@@ -42,29 +42,33 @@
       .xp-splash-footer strong{font-size:14px;font-weight:bold;font-style:italic;letter-spacing:-.3px}
       .xp-splash-footer small{font-size:9px;line-height:1.5;color:#c4d2ed}
       .xp-splash-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+      html:not([lang="tr"]) #xp-splash [lang="tr"],html[lang="tr"] #xp-splash [lang="en"]{display:none}
       .xp-splash-reduced-motion .xp-splash-progress:after{animation:none}
       @keyframes atlas-splash-glint{to{transform:translateX(146px)}}
       @media(max-height:430px){.xp-splash-center{transform:translateY(-18px)}.xp-splash-logo{width:78px;height:69px}.xp-splash-title{font-size:43px}.xp-splash-title span{font-size:24px}.xp-splash-brand{width:163px}.xp-splash-edition{font-size:16px}.xp-splash-progress{margin-top:36px}.xp-splash-footer{bottom:12px}}
       @media(prefers-reduced-motion:reduce){.xp-splash-progress:after{animation:none}}
     </style>
     <script>
+      try {
+        if (sessionStorage.getItem('atlas-xp-profile') === 'tr') document.documentElement.lang = 'tr';
+      } catch {}
       document.documentElement.classList.add('xp-starting');
       performance.mark('atlas-splash-start');
     </script>
   </head>
   <body>
-    <div id="xp-splash" role="status" aria-label="Starting Atlas xp">
+    <div id="xp-splash" role="status">
       <div class="xp-splash-center" aria-hidden="true">
         <div class="xp-splash-brand">
           <img class="xp-splash-logo" src="/assets/icons/xp-flag.png" width="98" height="87" alt="" fetchpriority="high" />
           <p class="xp-splash-name">Atlas Deha Coşan</p>
           <h1 class="xp-splash-title">Atlas<span>xp</span></h1>
-          <p class="xp-splash-edition">Portfolio Edition</p>
+          <p class="xp-splash-edition"><span lang="en">Portfolio Edition</span><span lang="tr">Portföy Sürümü</span></p>
         </div>
         <div class="xp-splash-progress"><span></span><span></span><span></span><span></span></div>
       </div>
-      <span class="xp-splash-status">Starting Atlas xp…</span>
-      <div class="xp-splash-footer" aria-hidden="true"><strong>Atlas</strong><small>Backend engineering &amp; AI · Istanbul, Türkiye</small></div>
+      <span class="xp-splash-status"><span lang="en">Starting Atlas xp…</span><span lang="tr">Atlas xp başlatılıyor…</span></span>
+      <div class="xp-splash-footer" aria-hidden="true"><strong>Atlas</strong><small lang="en">Backend engineering &amp; AI · Istanbul, Türkiye</small><small lang="tr">Arka uç mühendisliği ve yapay zekâ · İstanbul, Türkiye</small></div>
     </div>
     <div id="root">
       <main>

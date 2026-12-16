@@ -1,3 +1,6 @@
+import { translate } from './i18n';
+import type { Locale } from './locale';
+
 /**
  * The conversation with atlascosan26.
  *
@@ -30,6 +33,7 @@ const SIGN_OFF = ['gtg my mum needs the phone line :(', 'bye!! add me on myspace
 const initialState: State = { lines: [], typing: false, presence: 'online', sent: 0, opened: false, busy: false, retryAt: 0 };
 let state = initialState;
 let nextId = 1;
+let visit = 0;
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<State>) {
@@ -60,10 +64,12 @@ export function typingDelay(text: string): number {
 type Hooks = { onMessage: () => void; onNudge: () => void };
 
 /** Show his lines one at a time, each after a believable typing pause. */
-async function say(lines: string[], hooks: Hooks) {
+async function say(lines: string[], hooks: Hooks, session: number) {
   for (const text of lines) {
+    if (session !== visit) return;
     set({ typing: true });
     await pause(typingDelay(text));
+    if (session !== visit) return;
     set({ typing: false });
     push('atlas', text);
     hooks.onMessage();
@@ -71,28 +77,30 @@ async function say(lines: string[], hooks: Hooks) {
 }
 
 /** His opening lines, the first time the window opens in a visit. */
-export async function greet(hooks: Hooks) {
+export async function greet(hooks: Hooks, locale: Locale = 'en') {
   if (state.opened) return;
+  const session = visit;
   set({ opened: true });
   await pause(700);
-  await say(pick(OPENINGS), hooks);
+  await say(pick(OPENINGS).map(line => translate(locale, line)), hooks, session);
 }
 
 /** A nudge back after a quiet spell, once per visit. */
-export async function poke(hooks: Hooks) {
+export async function poke(hooks: Hooks, locale: Locale = 'en') {
   if (state.presence !== 'online' || state.busy || state.lines.some(line => line.nudge && line.from === 'atlas')) return;
-  push('atlas', 'atlascosan26 just sent you a nudge.', true);
+  push('atlas', translate(locale, 'atlascosan26 just sent you a nudge.'), true);
   hooks.onNudge();
-  await say([pick(IDLE_LINES)], hooks);
+  await say([translate(locale, pick(IDLE_LINES))], hooks, visit);
 }
 
-export async function receiveNudge(hooks: Hooks) {
-  push('you', 'You have just sent a nudge.', true);
+export async function receiveNudge(hooks: Hooks, locale: Locale = 'en') {
+  const session = visit;
+  push('you', translate(locale, 'You have just sent a nudge.'), true);
   if (state.presence !== 'online' || state.busy) return;
   set({ busy: true });
   await pause(500);
-  await say([pick(NUDGE_REPLIES)], hooks);
-  set({ busy: false });
+  await say([translate(locale, pick(NUDGE_REPLIES))], hooks, session);
+  if (session === visit) set({ busy: false });
 }
 
 /** The conversation as the chat endpoint expects it. */
@@ -103,16 +111,19 @@ export function transcript(lines: Line[]): { role: 'user' | 'assistant'; content
     .slice(-8);
 }
 
-export async function send(text: string, hooks: Hooks) {
+export async function send(text: string, hooks: Hooks, locale: Locale = 'en') {
+  const session = visit;
+  const t = (line: string, values?: Record<string, string>) => translate(locale, line, values);
   const message = text.trim().slice(0, 400);
   if (!message || state.busy || state.retryAt > Date.now() || state.presence === 'signed-out') return;
   push('you', message);
   set({ sent: state.sent + 1, busy: true });
 
   if (state.sent > MAX_MESSAGES) {
-    await say(SIGN_OFF, hooks);
+    await say(SIGN_OFF.map(line => t(line)), hooks, session);
+    if (session !== visit) return;
     set({ presence: 'signed-out', busy: false });
-    push('system', 'atlascosan26 has signed out.');
+    push('system', t('atlascosan26 has signed out.'));
     return;
   }
 
@@ -120,32 +131,33 @@ export async function send(text: string, hooks: Hooks) {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: transcript(state.lines) }),
+      body: JSON.stringify({ locale, messages: transcript(state.lines) }),
       signal: AbortSignal.timeout(20_000),
     });
     const data = await response.json().catch(() => null) as { ok?: boolean; replies?: unknown; signOff?: boolean } | null;
+    if (session !== visit) return;
     if (response.status === 429) {
       const retrySeconds = Number(response.headers.get('Retry-After')) || 60;
       set({ sent: state.sent - 1, retryAt: Date.now() + 1_000 * Math.min(86_400, Math.max(1, retrySeconds)) });
-      push('system', 'Chat has reached its message limit. Please try again later or message the real Atlas.');
+      push('system', t('Chat has reached its message limit. Please try again later or message the real Atlas.'));
       return;
     }
     if (response.status === 503) {
       set({ presence: 'offline' });
-      push('system', 'atlascosan26 appears to be offline. Your message could not be delivered.');
+      push('system', t('atlascosan26 appears to be offline. Your message could not be delivered.'));
       return;
     }
     if (!response.ok || !data?.ok || !Array.isArray(data.replies)) throw new Error('Undelivered');
     await pause(300 + Math.random() * 600);
-    await say(data.replies.filter((reply): reply is string => typeof reply === 'string').slice(0, 3), hooks);
-    if (data.signOff) {
+    await say(data.replies.filter((reply): reply is string => typeof reply === 'string').slice(0, 3), hooks, session);
+    if (session === visit && data.signOff) {
       set({ presence: 'signed-out' });
-      push('system', 'atlascosan26 has signed out.');
+      push('system', t('atlascosan26 has signed out.'));
     }
   } catch {
-    push('system', `The following message could not be delivered to all recipients:\n${message}`);
+    if (session === visit) push('system', t('The following message could not be delivered to all recipients:\n{message}', { message }));
   } finally {
-    set({ busy: false, typing: false });
+    if (session === visit) set({ busy: false, typing: false });
   }
 }
 
@@ -178,5 +190,6 @@ export function segments(text: string): Segment[] {
 
 /** For tests: start a fresh visit. */
 export function resetChat() {
+  visit += 1;
   state = initialState;
 }

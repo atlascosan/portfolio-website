@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import Icon from '../components/Icon';
 
@@ -5,6 +6,7 @@ type Props = { onStandBy: () => void; onTurnOff: () => void; onRestart: () => vo
 
 /** "Turn off computer": the desktop drains to grey behind it, as it did on XP. */
 export default function PowerDialog({ onStandBy, onTurnOff, onRestart, onCancel }: Props) {
+  const { t } = useLocale();
   const first = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLElement>(null);
 
@@ -26,14 +28,14 @@ export default function PowerDialog({ onStandBy, onTurnOff, onRestart, onCancel 
 
   return (
     <div className="power-overlay" onPointerDown={event => { if (event.target === event.currentTarget) onCancel(); }}>
-      <section ref={dialog} role="dialog" aria-modal="true" aria-label="Turn off computer" className="power-dialog" onKeyDown={trapFocus}>
-        <header><span>Turn off computer</span><Icon name="windows" size={30} /></header>
+      <section ref={dialog} role="dialog" aria-modal="true" aria-label={t("Turn off computer")} className="power-dialog" onKeyDown={trapFocus}>
+        <header><span>{t("Turn off computer")}</span><Icon name="windows" size={30} /></header>
         <div className="power-options">
-          <button ref={first} onClick={onStandBy}><span className="power-option power-standby" aria-hidden="true" />Stand By</button>
-          <button onClick={onTurnOff}><span className="power-option power-turnoff" aria-hidden="true" />Turn Off</button>
-          <button onClick={onRestart}><span className="power-option power-restart" aria-hidden="true" />Restart</button>
+          <button ref={first} onClick={onStandBy}><span className="power-option power-standby" aria-hidden="true" />{t("Stand By")}</button>
+          <button onClick={onTurnOff}><span className="power-option power-turnoff" aria-hidden="true" />{t("Turn Off")}</button>
+          <button onClick={onRestart}><span className="power-option power-restart" aria-hidden="true" />{t("Restart")}</button>
         </div>
-        <footer><button className="xp-button" onClick={onCancel}>Cancel</button></footer>
+        <footer><button className="xp-button" onClick={onCancel}>{t("Cancel")}</button></footer>
       </section>
     </div>
   );

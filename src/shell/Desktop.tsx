@@ -1,9 +1,11 @@
+import { useLocale } from '../lib/i18n';
 import {
   lazy, memo, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState,
   type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent,
 } from 'react';
 import { allShortcuts, desktopApps, desktopGames, type AppId } from '../data/apps';
-import { profile, projects, site } from '../data/portfolio';
+import { site } from '../data/portfolio';
+import { usePortfolio } from '../data/localizedPortfolio';
 import { activeWindow, MOBILE_BREAKPOINT, projectFromHash, windowReducer, type Viewport } from '../lib/windows';
 import { playClose, playMinimize, playNudge } from '../lib/motion';
 import { hourOf, phaseAt, WALLPAPER_MODES, type SkyPhase, type WallpaperMode } from '../lib/sky';
@@ -79,6 +81,8 @@ function opensOnSingleTap(): boolean {
 
 /** The inside of a window. Memoised so desktop-level renders never reach app state. */
 const AppContent = memo(function AppContent({ id }: { id: AppId }) {
+  const { t } = useLocale();
+  const { projects } = usePortfolio();
   if (id === 'mail') return <Mailbox />;
   if (id === 'msn') return <Messenger />;
   if (id === 'terminal') return <Terminal />;
@@ -93,14 +97,16 @@ const AppContent = memo(function AppContent({ id }: { id: AppId }) {
   if (id.startsWith('project:')) {
     const project = projects.find(p => p.id === id.slice(8));
     if (!project) return null;
-    return <Explorer windowId={id} title={project.shortTitle} path={`My Projects\\${project.shortTitle}`} status="Case study" project={project}><ProjectDetail project={project} /></Explorer>;
+    return <Explorer windowId={id} title={project.shortTitle} path={`${t('My Projects')}\\${project.shortTitle}`} status={t('Case study')} project={project}><ProjectDetail project={project} /></Explorer>;
   }
-  if (id === 'projects') return <Explorer windowId={id} title="My Projects" path="My Projects" status={`${projects.length} objects`}><Projects /></Explorer>;
-  if (id === 'experience') return <Explorer windowId={id} title="Experience" path="Experience" status="4 objects"><Experience /></Explorer>;
-  return <Explorer windowId={id} title="Education & Training" path="Education & Training" status="4 objects"><Education /></Explorer>;
+  if (id === 'projects') return <Explorer windowId={id} title={t('My Projects')} path={t('My Projects')} status={t('{count} objects', { count: projects.length })}><Projects /></Explorer>;
+  if (id === 'experience') return <Explorer windowId={id} title={t('Experience')} path={t('Experience')} status={t('4 objects')}><Experience /></Explorer>;
+  return <Explorer windowId={id} title={t('Education & Training')} path={t('Education & Training')} status={t('4 objects')}><Education /></Explorer>;
 });
 
 export default function Desktop({ live, settings, updateSettings, resetSettings, onLogOff, onTurnOff, onRestart, onStandBy, onCoveredChange }: Props) {
+  const { t, locale } = useLocale();
+  const { profile } = usePortfolio();
   const [viewport, setViewport] = useState(measure);
   const [windows, dispatch] = useReducer(windowReducer, []);
   const [order, setOrder] = useState<AppId[]>([]);
@@ -346,25 +352,25 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
     if (menu.icon) {
       const id = menu.icon;
       return [
-        { label: 'Open', strong: true, onSelect: () => open(id) },
+        { label: t('Open'), strong: true, onSelect: () => open(id) },
         { separator: true },
-        { label: 'Properties', onSelect: () => open('skills') },
+        { label: t('Properties'), onSelect: () => open('skills') },
       ];
     }
     const scenes: WallpaperMode[] = WALLPAPER_MODES.filter(mode => mode !== 'photo');
     return [
-      { label: 'Refresh', onSelect: () => { setRefreshing(true); window.setTimeout(() => setRefreshing(false), 140); } },
-      { label: 'Next Background', onSelect: () => updateSettings({ wallpaper: scenes[(scenes.indexOf(settings.wallpaper) + 1) % scenes.length] }) },
+      { label: t('Refresh'), onSelect: () => { setRefreshing(true); window.setTimeout(() => setRefreshing(false), 140); } },
+      { label: t('Next Background'), onSelect: () => updateSettings({ wallpaper: scenes[(scenes.indexOf(settings.wallpaper) + 1) % scenes.length] }) },
       { separator: true },
-      { label: 'Play Sounds', checked: settings.sound, onSelect: toggleSound },
-      { label: 'Reduce Animations', checked: settings.reducedMotion, onSelect: () => updateSettings({ reducedMotion: !settings.reducedMotion }) },
-      { label: 'CRT Monitor Effect', checked: settings.crt, onSelect: () => updateSettings({ crt: !settings.crt }) },
+      { label: t('Play Sounds'), checked: settings.sound, onSelect: toggleSound },
+      { label: t('Reduce Animations'), checked: settings.reducedMotion, onSelect: () => updateSettings({ reducedMotion: !settings.reducedMotion }) },
+      { label: t('CRT Monitor Effect'), checked: settings.crt, onSelect: () => updateSettings({ crt: !settings.crt }) },
       { separator: true },
-      { label: 'View Source on GitHub', onSelect: () => window.open(site.repository, '_blank', 'noopener,noreferrer') },
+      { label: t('View Source on GitHub'), onSelect: () => window.open(site.repository, '_blank', 'noopener,noreferrer') },
       { separator: true },
-      { label: 'Properties', onSelect: () => open('settings') },
+      { label: t('Properties'), onSelect: () => open('settings') },
     ];
-  }, [menu, open, settings.wallpaper, settings.sound, settings.reducedMotion, settings.crt, toggleSound, updateSettings]);
+  }, [menu, open, settings.wallpaper, settings.sound, settings.reducedMotion, settings.crt, toggleSound, updateSettings, t]);
 
   const api = useMemo<DesktopApi>(() => ({
     open, close, nudge, settings, updateSettings, resetSettings,
@@ -374,7 +380,7 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
   const closeMenu = useCallback(() => setMenu(null), []);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const now = new Date();
-  const localTime = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const localTime = now.toLocaleTimeString(locale === 'tr' ? 'tr-TR' : 'en-US', { hour: 'numeric', minute: '2-digit' });
 
   return (
     <DesktopContext.Provider value={api}>
@@ -387,11 +393,11 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
         onLostPointerCapture={() => setMarquee(null)}
         onContextMenu={openContextMenu}
       >
-        <h1 className="sr-only">{profile.name} — Backend and AI engineering portfolio</h1>
+        <h1 className="sr-only">{profile.name} — {t('Backend and AI engineering portfolio')}</h1>
 
         {[
-          { label: 'Desktop shortcuts', className: 'desktop-icons', items: desktopApps, offset: 0 },
-          { label: 'Games', className: 'desktop-icons desktop-games', items: desktopGames, offset: desktopApps.length },
+          { label: t('Desktop shortcuts'), className: 'desktop-icons', items: desktopApps, offset: 0 },
+          { label: t('Games'), className: 'desktop-icons desktop-games', items: desktopGames, offset: desktopApps.length },
         ].map(group => (
           <div key={group.label} className={group.className} aria-label={group.label}>
             {group.items.map((app, position) => {
@@ -402,14 +408,14 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
                   className={`desktop-icon ${selected.includes(app.id) ? 'is-selected' : ''}`}
                   style={{ '--stagger': index } as CSSProperties}
                   data-desktop-index={index}
-                  aria-label={`Open ${app.label}`}
+                  aria-label={t('Open {name}', { name: t(app.label) })}
                   onFocus={() => setSelected(current => (current.includes(app.id) ? current : [app.id]))}
                   onClick={() => { setSelected([app.id]); setStartOpen(false); if (opensOnSingleTap()) open(app.id); }}
                   onDoubleClick={() => open(app.id)}
                   onKeyDown={event => iconKeys(event, index)}
                 >
                   <span className="desktop-icon-art" style={{ '--icon': `url(${iconUrl(app.icon)})` } as CSSProperties}><Icon name={app.icon} size={48} /></span>
-                  <span className="desktop-icon-label">{app.label}</span>
+                  <span className="desktop-icon-label">{t(app.label)}</span>
                 </button>
               );
             })}
@@ -417,8 +423,8 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
         ))}
 
         <div className="desktop-watermark" aria-hidden="true">
-          <strong>Atlas xp Professional</strong>
-          <span>Portfolio Edition · Build {site.version}</span>
+          <strong>{t("Atlas xp Professional")}</strong>
+          <span>{t('Portfolio Edition · Build {version}', { version: site.version })}</span>
         </div>
 
         {marquee?.active && (
@@ -436,7 +442,7 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
 
         {windows.map((win, index) => (
           <Window key={win.id} window={win} viewport={viewport} active={activeId === win.id} zIndex={100 + index} dispatch={dispatch} onClose={close} onMinimize={minimize} onMaximize={maximize}>
-            <Suspense fallback={<div className="window-loading" role="status"><span className="hourglass" aria-hidden="true" />Loading…</div>}>
+            <Suspense fallback={<div className="window-loading" role="status"><span className="hourglass" aria-hidden="true" />{t("Loading…")}</div>}>
               <AppContent id={win.id} />
             </Suspense>
           </Window>
@@ -453,21 +459,21 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
         )}
 
         {notice === 'welcome' && (
-          <Balloon title={`Welcome to ${profile.firstName}'s desktop`} onDismiss={dismissNotice}>
-            <p>Double-click a folder to look around, or press <b>start</b>.</p>
-            {settings.wallpaper === 'auto' && <p>It is {localTime} where you are, {HILL_WEATHER[phaseAt(hourOf(now))]}. Right-click the desktop to change it.</p>}
+          <Balloon title={t("Welcome to {name}'s desktop", { name: profile.firstName })} onDismiss={dismissNotice}>
+            <p>{t('Double-click a folder to look around, or press start.')}</p>
+            {settings.wallpaper === 'auto' && <p>{t('It is {time} where you are, {weather}. Right-click the desktop to change it.', { time: localTime, weather: t(HILL_WEATHER[phaseAt(hourOf(now))]) })}</p>}
           </Balloon>
         )}
         {notice === 'chat' && (
-          <Balloon title="atlascosan26 has just signed in." onDismiss={dismissNotice}>
-            <p>A message from 2006 is waiting.</p>
-            <button className="xp-button is-default" onClick={() => { setNotice(null); open('chat'); }}>Open conversation</button>
+          <Balloon title={t("atlascosan26 has just signed in.")} onDismiss={dismissNotice}>
+            <p>{t("A message from 2006 is waiting.")}</p>
+            <button className="xp-button is-default" onClick={() => { setNotice(null); open('chat'); }}>{t("Open conversation")}</button>
           </Balloon>
         )}
         {notice === 'help' && (
-          <Balloon title="Using this desktop" onDismiss={dismissNotice} lifetimeMs={20_000}>
-            <p>Double-click an icon to open it; on a phone, tap once. Drag a title bar to move a window and its edges to resize it.</p>
-            <p>Minimised windows wait on the taskbar. <b>Alt + F4</b> closes the active one. Right-click the desktop for more.</p>
+          <Balloon title={t("Using this desktop")} onDismiss={dismissNotice} lifetimeMs={20_000}>
+            <p>{t("Double-click an icon to open it; on a phone, tap once. Drag a title bar to move a window and its edges to resize it.")}</p>
+            <p>{t('Minimised windows wait on the taskbar. Alt + F4 closes the active one. Right-click the desktop for more.')}</p>
           </Balloon>
         )}
 

@@ -1,6 +1,8 @@
+import { useLocale } from '../lib/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppId } from '../data/apps';
-import { profile, type Project } from '../data/portfolio';
+import type { Project } from '../data/portfolio';
+import { usePortfolio } from '../data/localizedPortfolio';
 import { useDesktop } from '../shell/context';
 import Icon from '../components/Icon';
 
@@ -31,7 +33,9 @@ function PaneSection({ title, children }: { title: string; children: ReactNode }
 
 /** Windows Explorer chrome: menu bar, toolbar, address bar, task pane and status bar. */
 export default function Explorer({ windowId, title, path, status, project, children }: Props) {
+  const { t } = useLocale();
   const { open, close } = useDesktop();
+  const { profile } = usePortfolio();
   const [pane, setPane] = useState(true);
   const [menu, setMenu] = useState<MenuName | null>(null);
   const [help, setHelp] = useState(false);
@@ -70,23 +74,23 @@ export default function Explorer({ windowId, title, path, status, project, child
 
   return (
     <div className="explorer">
-      <nav ref={menuBar} className="menu-bar" aria-label={`${title} menu`}>
+      <nav ref={menuBar} className="menu-bar" aria-label={t('{name} menu', { name: title })}>
         {MENUS.map(name => (
           <div className="menu-bar-item" key={name}>
-            <button aria-haspopup="menu" aria-expanded={menu === name} onClick={() => setMenu(menu === name ? null : name)} onPointerEnter={() => { if (menu) setMenu(name); }}>{name}</button>
+            <button aria-haspopup="menu" aria-expanded={menu === name} onClick={() => setMenu(menu === name ? null : name)} onPointerEnter={() => { if (menu) setMenu(name); }}>{t(name)}</button>
             {menu === name && (
               <div className="menu-popup" role="menu">
                 {name === 'File' && <>
-                  {project && <button role="menuitem" onClick={() => choose(() => void copyLink())}>Copy Link to This Project</button>}
-                  <button role="menuitem" onClick={() => choose(() => open('cv'))}>Open My CV</button>
+                  {project && <button role="menuitem" onClick={() => choose(() => void copyLink())}>{t("Copy Link to This Project")}</button>}
+                  <button role="menuitem" onClick={() => choose(() => open('cv'))}>{t("Open My CV")}</button>
                   <div className="menu-separator" role="separator" />
-                  <button role="menuitem" onClick={() => choose(() => close(windowId))}>Close</button>
+                  <button role="menuitem" onClick={() => choose(() => close(windowId))}>{t("Close")}</button>
                 </>}
-                {name === 'View' && <button role="menuitemcheckbox" aria-checked={pane} onClick={() => choose(() => setPane(current => !current))}><span className="menu-check" aria-hidden="true">{pane ? '✓' : ''}</span>Task Pane</button>}
-                {name === 'Tools' && <button role="menuitem" onClick={() => choose(() => open('settings'))}>Display Properties…</button>}
+                {name === 'View' && <button role="menuitemcheckbox" aria-checked={pane} onClick={() => choose(() => setPane(current => !current))}><span className="menu-check" aria-hidden="true">{pane ? '✓' : ''}</span>{t("Task Pane")}</button>}
+                {name === 'Tools' && <button role="menuitem" onClick={() => choose(() => open('settings'))}>{t("Display Properties…")}</button>}
                 {name === 'Help' && <>
-                  <button role="menuitem" onClick={() => choose(() => setHelp(true))}>Using This Desktop</button>
-                  <button role="menuitem" onClick={() => choose(() => open('skills'))}>About {profile.firstName}</button>
+                  <button role="menuitem" onClick={() => choose(() => setHelp(true))}>{t("Using This Desktop")}</button>
+                  <button role="menuitem" onClick={() => choose(() => open('skills'))}>{t('About {name}', { name: profile.firstName })}</button>
                 </>}
               </div>
             )}
@@ -96,48 +100,46 @@ export default function Explorer({ windowId, title, path, status, project, child
       </nav>
 
       <div className="tool-bar">
-        <button className="tool-back" onClick={goUp}><span className="tool-arrow" aria-hidden="true" />Back</button>
-        <button className="tool-up" onClick={goUp} aria-label="Up one level" title="Up"><span className="tool-folder-up" aria-hidden="true" /></button>
+        <button className="tool-back" onClick={goUp}><span className="tool-arrow" aria-hidden="true" />{t("Back")}</button>
+        <button className="tool-up" onClick={goUp} aria-label={t("Up one level")} title={t("Up")}><span className="tool-folder-up" aria-hidden="true" /></button>
         <span className="tool-divider" aria-hidden="true" />
-        <button onClick={() => open('msn')}><Icon name="msn" size={22} />Contact</button>
-        <button onClick={() => setPane(current => !current)} aria-pressed={pane}><Icon name="folder" size={22} />Folders</button>
+        <button onClick={() => open('msn')}><Icon name="msn" size={22} />{t("Contact")}</button>
+        <button onClick={() => setPane(current => !current)} aria-pressed={pane}><Icon name="folder" size={22} />{t("Folders")}</button>
       </div>
 
       <div className="address-bar">
-        <span>Address</span>
+        <span>{t("Address")}</span>
         <div className="address-field"><Icon name="folder" size={16} /><span>C:\Atlas\{path}</span></div>
-        <button className="address-go" onClick={() => open('projects')} aria-label="Go to My Projects"><span aria-hidden="true" />Go</button>
+        <button className="address-go" onClick={() => open('projects')} aria-label={t("Go to My Projects")}><span aria-hidden="true" />{t("Go")}</button>
       </div>
 
       {help && (
-        <div className="info-bar" role="status">
-          Double-click desktop icons to open them. Drag a title bar to move a window and its edges to resize it; minimised windows wait on the taskbar. On touch screens, tap once.
-          <button onClick={() => setHelp(false)} aria-label="Dismiss help">×</button>
+        <div className="info-bar" role="status">{t("Double-click desktop icons to open them. Drag a title bar to move a window and its edges to resize it; minimised windows wait on the taskbar. On touch screens, tap once.")}<button onClick={() => setHelp(false)} aria-label={t("Dismiss help")}>×</button>
         </div>
       )}
 
       <div className={`explorer-main ${pane ? '' : 'is-wide'}`}>
         {pane && (
-          <aside className="task-pane" aria-label="Tasks and places">
-            <PaneSection title={project ? 'Project Tasks' : 'Portfolio Tasks'}>
+          <aside className="task-pane" aria-label={t("Tasks and places")}>
+            <PaneSection title={project ? t("Project Tasks") : t("Portfolio Tasks")}>
               {project?.links.map(link => (
                 <a key={link.url} href={link.url} target="_blank" rel="noreferrer"><Icon name="computer" size={16} />{link.label}</a>
               ))}
-              {project && <button onClick={() => void copyLink()}><Icon name="document" size={16} />{copied ? 'Link copied' : 'Copy link to this project'}</button>}
-              <button onClick={() => open('cv')}><Icon name="document" size={16} />View my CV</button>
-              <button onClick={() => open('msn')}><Icon name="msn" size={16} />Send me a message</button>
+              {project && <button onClick={() => void copyLink()}><Icon name="document" size={16} />{copied ? t("Link copied") : t("Copy link to this project")}</button>}
+              <button onClick={() => open('cv')}><Icon name="document" size={16} />{t("View my CV")}</button>
+              <button onClick={() => open('msn')}><Icon name="msn" size={16} />{t("Send me a message")}</button>
             </PaneSection>
-            <PaneSection title="Other Places">
-              <button onClick={() => open('projects')}><Icon name="folder" size={16} />My Projects</button>
-              <button onClick={() => open('experience')}><Icon name="folder" size={16} />Experience</button>
-              <button onClick={() => open('education')}><Icon name="folder" size={16} />Education &amp; Training</button>
-              <button onClick={() => open('skills')}><Icon name="computer" size={16} />My Skills</button>
+            <PaneSection title={t("Other Places")}>
+              <button onClick={() => open('projects')}><Icon name="folder" size={16} />{t("My Projects")}</button>
+              <button onClick={() => open('experience')}><Icon name="folder" size={16} />{t("Experience")}</button>
+              <button onClick={() => open('education')}><Icon name="folder" size={16} />{t("Education & Training")}</button>
+              <button onClick={() => open('skills')}><Icon name="computer" size={16} />{t("My Skills")}</button>
             </PaneSection>
-            <PaneSection title="Details">
+            <PaneSection title={t("Details")}>
               <p className="pane-details">
                 <strong>{project ? project.title : title}</strong>
                 {project
-                  ? <><span>{project.category}</span><span>Built with {project.technologies.join(', ')}</span></>
+                  ? <><span>{project.category}</span><span>{t('Built with {technologies}', { technologies: project.technologies.join(', ') })}</span></>
                   : <><span>{profile.name}</span><span>{profile.focus}</span><span>{profile.location}</span></>}
               </p>
             </PaneSection>
@@ -146,7 +148,7 @@ export default function Explorer({ windowId, title, path, status, project, child
         <div className="explorer-content">{children}</div>
       </div>
 
-      <footer className="status-bar"><span>{status}</span><span><Icon name="computer" size={14} />My Computer</span></footer>
+      <footer className="status-bar"><span>{status}</span><span><Icon name="computer" size={14} />{t("My Computer")}</span></footer>
     </div>
   );
 }

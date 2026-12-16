@@ -172,6 +172,29 @@ describe('chat endpoint', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it('uses the Turkish profile for Gemini replies without changing the quota reservation', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ result: 0 }))
+      .mockResolvedValueOnce(Response.json({
+        candidates: [{ content: { parts: [{ text: 'IŞIKLAR AÇIK, SATRANÇ OYNUYORUM :D' }] } }],
+      }));
+    const h = geminiRequest('TR');
+    h.request.body = { locale: 'tr', messages: [{ role: 'user', content: 'what are you playing?' }] };
+    await createChatHandler({ env: { ...geminiEnv, ...redisEnv }, fetch: fetcher })(h.request, h.response);
+    expect(fetcher.mock.calls[0][0]).toBe(redisEnv.UPSTASH_REDIS_REST_URL);
+    const body = JSON.parse(String(fetcher.mock.calls[1][1]?.body));
+    expect(body.systemInstruction.parts[0].text).toContain('Her yanıtı doğal Türkçeyle yaz.');
+    expect(h.result.body).toEqual({ ok: true, replies: ['ışıklar açık, satranç oynuyorum :D'] });
+  });
+
+  it('rejects unsupported profiles before reserving quota', async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const h = harness({ ...hello, locale: 'fr' });
+    await createChatHandler({ env, fetch: fetcher })(h.request, h.response);
+    expect(h.result.status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('reports a provider failure without leaking details', async () => {
     const h = harness(hello);
     const failing = vi.fn(async () => new Response('boom', { status: 500 }));

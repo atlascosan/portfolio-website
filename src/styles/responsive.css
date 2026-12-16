@@ -294,8 +294,14 @@
     background: linear-gradient(90deg, transparent, #c7d5f6 22%, #c7d5f6 78%, transparent);
   }
 
-  .session-stage > .session-user-button:last-child {
-    margin-right: 0;
+  .session-profiles {
+    justify-items: stretch;
+    min-width: min(230px, 100%);
+  }
+
+  .session .session-stage:has(.session-profiles) {
+    gap: clamp(8px, 3vh, 22px);
+    overflow: auto;
   }
 
   .session-hint {

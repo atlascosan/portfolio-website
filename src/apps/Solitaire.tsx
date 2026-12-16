@@ -1,6 +1,7 @@
+import { useLocale } from '../lib/i18n';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import {
-  canAutoComplete, cardName, deal, drawFromStock, isRed, isWon, move, nextFoundationMove, pickUp, RANK_NAMES,
+  canAutoComplete, cardName, deal, drawFromStock, isRed, isWon, move, nextFoundationMove, pickUp, RANK_NAMES, SUIT_NAMES,
   smartTarget, type Card, type DrawMode, type Game, type PileRef,
 } from '../lib/solitaire';
 import { motion } from '../lib/motion';
@@ -96,6 +97,7 @@ type DealPhase = 'stacked' | 'dealing' | 'idle';
 const HISTORY_LIMIT = 100;
 
 export default function Solitaire() {
+  const { t, locale } = useLocale();
   const { close } = useDesktop();
   const [drawMode, setDrawMode] = useState<DrawMode>(1);
   const [initial] = useState(() => deal(Date.now(), 1));
@@ -381,30 +383,28 @@ export default function Solitaire() {
 
   return (
     <div className="solitaire" onKeyDown={onKey}>
-      <nav className="menu-bar" aria-label="Solitaire menu">
+      <nav className="menu-bar" aria-label={t("Solitaire menu")}>
         {(['Game', 'Help'] as const).map(name => (
           <div className="menu-bar-item" key={name}>
-            <button aria-haspopup="menu" aria-expanded={menu === name} onClick={() => setMenu(menu === name ? null : name)}>{name}</button>
+            <button aria-haspopup="menu" aria-expanded={menu === name} onClick={() => setMenu(menu === name ? null : name)}>{t(name)}</button>
             {menu === name && (
               <div className="menu-popup" role="menu">
                 {name === 'Game' ? <>
-                  <button role="menuitem" onClick={() => choose(() => newGame())}>Deal<span className="menu-key">F2</span></button>
-                  <button role="menuitem" disabled={!history.length || won} onClick={() => choose(undo)}>Undo<span className="menu-key">Ctrl+Z</span></button>
+                  <button role="menuitem" onClick={() => choose(() => newGame())}>{t("Deal")}<span className="menu-key">F2</span></button>
+                  <button role="menuitem" disabled={!history.length || won} onClick={() => choose(undo)}>{t("Undo")}<span className="menu-key">Ctrl+Z</span></button>
                   <div className="menu-separator" role="separator" />
-                  <button role="menuitemradio" aria-checked={drawMode === 1} onClick={() => choose(() => newGame(1))}><span className="menu-check" aria-hidden="true">{drawMode === 1 ? '•' : ''}</span>Draw One</button>
-                  <button role="menuitemradio" aria-checked={drawMode === 3} onClick={() => choose(() => newGame(3))}><span className="menu-check" aria-hidden="true">{drawMode === 3 ? '•' : ''}</span>Draw Three</button>
+                  <button role="menuitemradio" aria-checked={drawMode === 1} onClick={() => choose(() => newGame(1))}><span className="menu-check" aria-hidden="true">{drawMode === 1 ? '•' : ''}</span>{t("Draw One")}</button>
+                  <button role="menuitemradio" aria-checked={drawMode === 3} onClick={() => choose(() => newGame(3))}><span className="menu-check" aria-hidden="true">{drawMode === 3 ? '•' : ''}</span>{t("Draw Three")}</button>
                   <div className="menu-separator" role="separator" />
-                  <button role="menuitem" onClick={() => choose(() => close('solitaire'))}>Exit</button>
-                </> : <button role="menuitem" onClick={() => choose(() => setHelp(true))}>How to Play</button>}
+                  <button role="menuitem" onClick={() => choose(() => close('solitaire'))}>{t("Exit")}</button>
+                </> : <button role="menuitem" onClick={() => choose(() => setHelp(true))}>{t("How to Play")}</button>}
               </div>
             )}
           </div>
         ))}
       </nav>
       {help && (
-        <div className="info-bar" role="status">
-          Build four piles from Ace to King, one per suit. On the table, stack cards downward in alternating colours; only a King can fill an empty column. Drag cards, or click one to send it wherever it fits.
-          <button onClick={() => setHelp(false)} aria-label="Dismiss help">×</button>
+        <div className="info-bar" role="status">{t("Build four piles from Ace to King, one per suit. On the table, stack cards downward in alternating colours; only a King can fill an empty column. Drag cards, or click one to send it wherever it fits.")}<button onClick={() => setHelp(false)} aria-label={t("Dismiss help")}>×</button>
         </div>
       )}
       <div
@@ -416,10 +416,10 @@ export default function Solitaire() {
         onPointerUp={onPointerUp}
         onLostPointerCapture={() => { if (drag.current) { restore(drag.current); drag.current = null; } }}
         role="application"
-        aria-label="Solitaire table"
+        aria-label={t("Solitaire table")}
       >
         {g && <>
-          <button className="slot slot-stock" data-slot="stock" style={{ transform: transformOf(columnX(g, 0), g.gap) }} aria-label={stockEmpty ? 'Turn the waste pile back over' : 'Deal from the stock'} tabIndex={stockEmpty ? 0 : -1} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); commit(drawFromStock(game), 'deal'); } }}>
+          <button className="slot slot-stock" data-slot="stock" style={{ transform: transformOf(columnX(g, 0), g.gap) }} aria-label={stockEmpty ? t("Turn the waste pile back over") : t("Deal from the stock")} tabIndex={stockEmpty ? 0 : -1} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); commit(drawFromStock(game), 'deal'); } }}>
             {stockEmpty && <span className={game.waste.length ? 'slot-recycle' : 'slot-empty'} aria-hidden="true" />}
           </button>
           {[0, 1, 2, 3].map(f => <div key={f} className="slot slot-foundation" data-slot={`foundation-${f}`} style={{ transform: transformOf(columnX(g, 3 + f), g.gap) }} aria-hidden="true"><span>A</span></div>)}
@@ -442,7 +442,7 @@ export default function Solitaire() {
               style={{ transform: transformOf(x, y), zIndex: entry.z, transitionDelay: delay ? `${delay}ms` : undefined }}
               role={interactive || entry.pile.kind === 'stock' ? 'button' : undefined}
               tabIndex={interactive || (entry.pile.kind === 'stock' && entry.index === game.stock.length - 1) ? 0 : -1}
-              aria-label={card.up ? cardName(card) : entry.pile.kind === 'stock' ? 'Deal from the stock' : 'Face-down card'}
+              aria-label={card.up ? (locale === 'tr' ? t('{suit} {rank}', { suit: t(SUIT_NAMES[card.suit]), rank: t({ 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King' }[card.rank] ?? String(card.rank)) }) : cardName(card)) : entry.pile.kind === 'stock' ? t("Deal from the stock") : t("Face-down card")}
               onKeyDown={event => onCardKey(event, entry)}
             >
               {card.up ? <CardFace card={card} /> : <span className="card-back" aria-hidden="true" />}
@@ -451,17 +451,17 @@ export default function Solitaire() {
         })}
 
         {won && (
-          <div className="game-over" role="dialog" aria-label="You won">
-            <strong>You won!</strong>
-            <span>Score {game.score} · {elapsed} seconds · {game.moves} moves</span>
-            <button className="xp-button is-default" onClick={() => newGame()}>Deal Again</button>
+          <div className="game-over" role="dialog" aria-label={t("You won")}>
+            <strong>{t("You won!")}</strong>
+            <span>{t("Score")}{" "}{game.score} · {t('{seconds} seconds · {moves} moves', { seconds: elapsed, moves: game.moves })}</span>
+            <button className="xp-button is-default" onClick={() => newGame()}>{t("Deal Again")}</button>
           </div>
         )}
       </div>
       <footer className="status-bar">
-        <span role="status">{message || (won ? 'Congratulations!' : drawMode === 3 ? 'Draw Three' : 'Draw One')}</span>
-        <span>Score: {game.score}</span>
-        <span>Time: {elapsed}</span>
+        <span role="status">{t(message || (won ? 'Congratulations!' : drawMode === 3 ? 'Draw Three' : 'Draw One'))}</span>
+        <span>{t("Score:")}{" "}{game.score}</span>
+        <span>{t("Time:")}{" "}{elapsed}</span>
       </footer>
     </div>
   );

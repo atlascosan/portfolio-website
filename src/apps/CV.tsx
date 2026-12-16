@@ -1,7 +1,8 @@
+import { useLocale } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask, TextLayer } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { profile } from '../data/portfolio';
+import { usePortfolio } from '../data/localizedPortfolio';
 import Icon from '../components/Icon';
 import './CV.css';
 
@@ -10,6 +11,7 @@ type DocumentState = { pdf: PDFDocumentProxy; library: PDFLibrary };
 type PageLink = {url: string; x: number; y: number; width: number; height: number};
 
 function Page({document, number, width, zoom}: {document: DocumentState; number: number; width: number; zoom: number}) {
+  const { t } = useLocale();
   const frame = useRef<HTMLDivElement>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const textHost = useRef<HTMLDivElement>(null);
@@ -63,18 +65,20 @@ function Page({document, number, width, zoom}: {document: DocumentState; number:
     return () => {cancelled = true; render?.cancel(); text?.cancel();};
   }, [document, number, width, zoom]);
 
-  return <section className="cv-page-section" aria-label={`CV page ${number}`}>
+  return <section className="cv-page-section" aria-label={t('CV page {page}', { page: number })}>
     <div className="cv-page" ref={frame} aria-busy={rendering}>
       <div ref={canvasHost}/><div ref={textHost} className="cv-text-layer"/>
-      {links.map((link, index) => <a className="cv-document-link" key={index} href={link.url} aria-label={`Open ${link.url}`} title={link.url} target="_blank" rel="noreferrer" style={{left: link.x, top: link.y, width: link.width, height: link.height}}/>)}
-      {rendering && <p className="cv-page-notice" role="status">Rendering page {number}…</p>}
-      {error && <p className="cv-page-notice" role="alert">This page could not be displayed. Please download the PDF.</p>}
+      {links.map((link, index) => <a className="cv-document-link" key={index} href={link.url} aria-label={t('Open {name}', { name: link.url })} title={link.url} target="_blank" rel="noreferrer" style={{left: link.x, top: link.y, width: link.width, height: link.height}}/>)}
+      {rendering && <p className="cv-page-notice" role="status">{t('Rendering page {page}…', { page: number })}</p>}
+      {error && <p className="cv-page-notice" role="alert">{t("This page could not be displayed. Please download the PDF.")}</p>}
     </div>
-    <span className="cv-page-caption">Page {number} of {document.pdf.numPages}</span>
+    <span className="cv-page-caption">{t('Page {page} of {total}', { page: number, total: document.pdf.numPages })}</span>
   </section>;
 }
 
 export default function CV() {
+  const { t } = useLocale();
+  const { profile: { cv } } = usePortfolio();
   const [document, setDocument] = useState<DocumentState | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -92,14 +96,14 @@ export default function CV() {
         const library = await import('pdfjs-dist');
         if (cancelled) return;
         library.GlobalWorkerOptions.workerSrc = workerUrl;
-        task = library.getDocument({url: profile.cv, isEvalSupported: false});
+        task = library.getDocument({url: cv, isEvalSupported: false});
         const pdf = await task.promise;
         if (!cancelled) setDocument({pdf, library});
       } catch {if (!cancelled) setError(true);}
     }
     void load();
     return () => {cancelled = true; void task?.destroy().catch(() => {});};
-  }, [attempt]);
+  }, [attempt, cv]);
 
   useEffect(() => {
     const element = scroll.current;
@@ -121,19 +125,19 @@ export default function CV() {
   }, []);
 
   return <div className="cv-view">
-    <div className="cv-toolbar"><Icon name="document" size={32}/><div><strong>Atlas Deha Coşan — CV</strong><span>September 2026 · PDF document</span></div><a className="xp-button is-default" href={profile.cv} download>Download CV</a></div>
-    <div className="cv-reader-toolbar" aria-label="PDF view controls">
-      <button className="xp-button" aria-label="Zoom out" disabled={zoom <= .75 || !document} onClick={() => setZoom(z => Math.max(.75, z - .25))}>−</button>
+    <div className="cv-toolbar"><Icon name="document" size={32}/><div><strong>{t("Atlas Deha Coşan — CV")}</strong><span>{t("September 2026 · PDF document")}</span></div><a className="xp-button is-default" href={cv} download>{t("Download CV")}</a></div>
+    <div className="cv-reader-toolbar" aria-label={t("PDF view controls")}>
+      <button className="xp-button" aria-label={t("Zoom out")} disabled={zoom <= .75 || !document} onClick={() => setZoom(z => Math.max(.75, z - .25))}>−</button>
       <span aria-live="polite">{Math.round(zoom * 100)}%</span>
-      <button className="xp-button" aria-label="Zoom in" disabled={zoom >= 2 || !document} onClick={() => setZoom(z => Math.min(2, z + .25))}>+</button>
-      <button className="xp-button" disabled={!document} onClick={() => setZoom(1)}>Fit width</button>
-      <span className="cv-page-count">{document ? `${document.pdf.numPages} ${document.pdf.numPages === 1 ? 'page' : 'pages'}` : 'PDF'}</span>
+      <button className="xp-button" aria-label={t("Zoom in")} disabled={zoom >= 2 || !document} onClick={() => setZoom(z => Math.min(2, z + .25))}>+</button>
+      <button className="xp-button" disabled={!document} onClick={() => setZoom(1)}>{t("Fit width")}</button>
+      <span className="cv-page-count">{document ? t(document.pdf.numPages === 1 ? '{count} page' : '{count} pages', { count: document.pdf.numPages }) : 'PDF'}</span>
     </div>
-    <div className="cv-pages" ref={scroll} tabIndex={0} aria-label="CV document">
-      {!document && !error && <p className="cv-loading" role="status">Opening your copy of my CV…</p>}
-      {error && <div className="cv-fallback" role="alert"><Icon name="document" size={48}/><h2>The preview could not open.</h2><p>You can download the CV or try the preview again.</p><button className="xp-button" onClick={() => setAttempt(a => a + 1)}>Try again</button><a className="xp-button is-default" href={profile.cv} download>Download PDF</a></div>}
+    <div className="cv-pages" ref={scroll} tabIndex={0} aria-label={t("CV document")}>
+      {!document && !error && <p className="cv-loading" role="status">{t("Opening your copy of my CV…")}</p>}
+      {error && <div className="cv-fallback" role="alert"><Icon name="document" size={48}/><h2>{t("The preview could not open.")}</h2><p>{t("You can download the CV or try the preview again.")}</p><button className="xp-button" onClick={() => setAttempt(a => a + 1)}>{t("Try again")}</button><a className="xp-button is-default" href={cv} download>{t("Download PDF")}</a></div>}
       {document && Array.from({length: document.pdf.numPages}, (_, index) => <Page key={`${attempt}-${index}`} document={document} number={index + 1} width={width} zoom={zoom}/>)}
     </div>
-    <a className="cv-open-link" href={profile.cv} target="_blank" rel="noreferrer">Open PDF in a separate tab ↗</a>
+    <a className="cv-open-link" href={cv} target="_blank" rel="noreferrer">{t("Open PDF in a separate tab ↗")}</a>
   </div>;
 }

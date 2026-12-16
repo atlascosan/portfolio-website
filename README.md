@@ -71,11 +71,24 @@ Project links use fragments, for example `https://atlascosan.com/#projects/ai-db
 
 ## Configure the atlascosan26 chat
 
+The XP sign-in screen offers **English** and **Türkçe**. Use **Start → Log Off** to switch profiles. The choice persists through refreshes in the same tab. The Turkish profile includes translated portfolio content and its own CV PDF, and requests Turkish replies from the chat model. Freedoom’s in-game art and text come from its bundled game data.
+
 For a private Gemini test, create an [AI Studio API key](https://aistudio.google.com/apikey) in a dedicated project and put it in your ignored `.env.local` as `GEMINI_API_KEY`. Run `npm run dev` and use the localhost URL. Keep Cloud Billing unlinked to stay on the free tier. The server uses Gemini 3.5 Flash-Lite with a short reply budget and no tools. The key stays on the server.
 
 Check [Google's Gemini API terms](https://aistudio.google.com/docs/terms) before turning it on for visitors. Google restricts unpaid public API clients in the EEA, UK, and Switzerland, imposes age and regional restrictions, and may use free-tier chats to improve its products. On Vercel, Gemini stays offline unless `CHAT_GEMINI_COUNTRIES` explicitly includes the visitor's country. The country gate is not an age check. For a permitted rollout, scope the key and country setting to Production and redeploy. A Groq key can instead be configured as `CHAT_API_KEY`; the Groq default is `openai/gpt-oss-20b`. See `.env.example` for provider overrides.
 
 All deployed chat requests require `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Use one regional Upstash database for the deployment. One atomic Redis operation reserves each model attempt across Vercel instances. If Redis is unconfigured or fails, chat stays offline. The site allows up to 4 model calls in any minute and 40 in any 24 hours. Each IP or IPv6 /64 gets at most 3 per minute and 10 per hour. Failed provider calls still count, and the server does not retry them. Compare these limits with your [actual project quotas](https://aistudio.google.com/rate-limit) and lower `CHAT_SITE_MINUTE_LIMIT` and `CHAT_SITE_DAILY_LIMIT` if needed.
+
+For a Vercel rollout, create a Free Redis database in the [Upstash console](https://console.upstash.com/redis) with a single primary region. Under **Connect → REST**, copy the HTTPS URL and the regular write-capable token. Add exactly these four entries in **Vercel → portfolio-website → Settings → Environment Variables → Production**, then redeploy:
+
+| Name | Value |
+| --- | --- |
+| `GEMINI_API_KEY` | Your AI Studio key. Mark as a secret. |
+| `CHAT_GEMINI_COUNTRIES` | Comma-separated, uppercase ISO country codes. Use `TR` for a permitted Türkiye-only rollout. |
+| `UPSTASH_REDIS_REST_URL` | The database HTTPS REST URL. |
+| `UPSTASH_REDIS_REST_TOKEN` | The write-capable REST token. Mark as a secret. |
+
+Leave `CHAT_API_KEY`, `CHAT_API_URL`, and `CHAT_MODEL` unset when using the built-in Gemini integration. The country setting affects access to AI chat only, regardless of the language selected.
 
 These caps bound model use. Coordinated traffic can still exhaust the shared allowance or hit Vercel and Redis before the limiter answers. For a public rollout, consider a [Vercel Firewall rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on `POST /api/chat` to drop bursts before the function runs. Use a dedicated Gemini project so the portfolio's chat does not share quotas with other apps.
 

@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { chordCell, createGame, remainingMines, revealCell, toggleFlag } from '../lib/minesweeper'
@@ -50,6 +51,7 @@ function DigitalCounter({ value, label }: { value: number; label: string }) {
 }
 
 export default function Minesweeper() {
+  const { t } = useLocale();
   const [game, setGame] = useState(createGame)
   const [flagMode, setFlagMode] = useState(false)
   const [elapsed, setElapsed] = useState(0)
@@ -108,34 +110,34 @@ export default function Minesweeper() {
     }
   }
 
-  const statusText = game.status === 'won' ? `You won in ${elapsed} seconds! All mines found.`
-    : game.status === 'lost' ? 'A mine! Game over. Press the face to try again.'
-      : game.status === 'ready' ? 'Beginner · 9 × 9 · 10 mines. Your first click is safe.'
-        : flagMode ? 'Flag mode on. Select a hidden square to place or remove a flag.'
-          : 'Find the safe squares. Flag mines around a number, then select it to reveal more.'
+  const statusText = game.status === 'won' ? t('You won in {count} seconds! All mines found.', { count: elapsed })
+    : game.status === 'lost' ? t('A mine! Game over. Press the face to try again.')
+      : game.status === 'ready' ? t('Beginner · 9 × 9 · 10 mines. Your first click is safe.')
+        : flagMode ? t('Flag mode on. Select a hidden square to place or remove a flag.')
+          : t('Find the safe squares. Flag mines around a number, then select it to reveal more.')
   const mood: Mood = game.status === 'won' ? 'won' : game.status === 'lost' ? 'lost' : pressed ? 'surprised' : 'smile'
 
   return (
     <div className="minesweeper-app">
-      <div className="ms-menu"><button type="button" onClick={restart} title="Start a new game">Game</button><button type="button" aria-expanded={showHelp} onClick={() => setShowHelp((visible) => !visible)}>Help</button><span className="ms-level">Beginner</span></div>
+      <div className="ms-menu"><button type="button" onClick={restart} title={t("Start a new game")}>{t("Game")}</button><button type="button" aria-expanded={showHelp} onClick={() => setShowHelp((visible) => !visible)}>{t("Help")}</button><span className="ms-level">{t("Beginner")}</span></div>
       <div className="ms-body">
         <div className="ms-game">
           <div className="ms-scorebar">
-            <DigitalCounter value={remainingMines(game)} label={`${remainingMines(game)} mines remaining`} />
-            <button className="ms-face" type="button" onClick={restart} aria-label="Start a new Minesweeper game"><Face mood={mood} /></button>
-            <DigitalCounter value={elapsed} label={`${elapsed} seconds elapsed`} />
+            <DigitalCounter value={remainingMines(game)} label={t('{count} mines remaining', { count: remainingMines(game) })} />
+            <button className="ms-face" type="button" onClick={restart} aria-label={t("Start a new Minesweeper game")}><Face mood={mood} /></button>
+            <DigitalCounter value={elapsed} label={t('{count} seconds elapsed', { count: elapsed })} />
           </div>
-          <div className="ms-grid" role="group" aria-label="Minesweeper board, 9 rows and 9 columns" onPointerLeave={() => setPressed(false)}>
+          <div className="ms-grid" role="group" aria-label={t("Minesweeper board, 9 rows and 9 columns")} onPointerLeave={() => setPressed(false)}>
             {game.cells.map((cell, index) => {
               const showMine = cell.mine && (cell.revealed || game.status === 'lost')
               const incorrectFlag = game.status === 'lost' && cell.flagged && !cell.mine
-              const stateLabel = incorrectFlag ? 'Incorrect flag' : showMine ? 'Mine' : cell.flagged ? 'Flagged' : cell.revealed ? cell.adjacent ? `${cell.adjacent} adjacent mines` : 'Empty' : 'Hidden'
+              const stateLabel = incorrectFlag ? t('Incorrect flag') : showMine ? t('Mine') : cell.flagged ? t('Flagged') : cell.revealed ? cell.adjacent ? t('{count} adjacent mines', { count: cell.adjacent }) : t('Empty') : t('Hidden')
               return <button
                 key={index}
                 ref={(element) => { cellButtons.current[index] = element }}
                 type="button"
                 className={`ms-cell ${cell.revealed || showMine ? 'ms-open' : ''} ${index === game.detonatedIndex ? 'ms-detonated' : ''} ms-number-${cell.adjacent}`}
-                aria-label={`Row ${Math.floor(index / game.columns) + 1}, column ${index % game.columns + 1}: ${stateLabel}`}
+                aria-label={t('Row {row}, column {column}: {state}', { row: Math.floor(index / game.columns) + 1, column: index % game.columns + 1, state: stateLabel })}
                 aria-disabled={game.status === 'won' || game.status === 'lost'}
                 onClick={() => activateCell(index)}
                 onContextMenu={(event) => { event.preventDefault(); sound.play('flag'); setGame((current) => toggleFlag(current, index)) }}
@@ -150,9 +152,9 @@ export default function Minesweeper() {
             })}
           </div>
         </div>
-        <button className={`ms-flag-toggle ${flagMode ? 'ms-flag-active' : ''}`} aria-pressed={flagMode} type="button" onClick={() => setFlagMode((active) => !active)}><FlagIcon /> {flagMode ? 'Flag mode: ON' : 'Flag mode: OFF'}</button>
-        <p className="ms-instructions">Click to reveal · Right-click or press F to flag<br />Use arrow keys to move between squares.</p>
-        {showHelp && <div className="ms-help">Reveal every safe square to win. A number shows how many mines touch that square. Flag suspected mines. When a number has the correct number of flags around it, click the number to reveal its other neighbors. Use Flag mode on a touchscreen.</div>}
+        <button className={`ms-flag-toggle ${flagMode ? 'ms-flag-active' : ''}`} aria-pressed={flagMode} type="button" onClick={() => setFlagMode((active) => !active)}><FlagIcon /> {flagMode ? t("Flag mode: ON") : t("Flag mode: OFF")}</button>
+        <p className="ms-instructions">{t("Click to reveal · Right-click or press F to flag")}<br />{t("Use arrow keys to move between squares.")}</p>
+        {showHelp && <div className="ms-help">{t("Reveal every safe square to win. A number shows how many mines touch that square. Flag suspected mines. When a number has the correct number of flags around it, click the number to reveal its other neighbors. Use Flag mode on a touchscreen.")}</div>}
       </div>
       <div className="ms-status" role="status" aria-live="polite">{statusText}</div>
     </div>

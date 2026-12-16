@@ -221,8 +221,18 @@
   border-color: #ffcc00;
 }
 
-.session-stage > .session-user-button:last-child {
-  margin-right: auto;
+.session-profiles {
+  display: grid;
+  gap: 7px;
+  justify-items: start;
+}
+
+.session-profiles .session-user-button {
+  width: min(260px, 100%);
+}
+
+.session-profiles .session-user-button .session-user {
+  width: 100%;
 }
 
 .session-turn-off {

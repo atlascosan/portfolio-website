@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { Chess as Rules, type Move, type Square } from 'chess.js';
 import { PERSONAS, personaById, pickLine, type Persona, type PersonaId, type Reaction } from '../data/chess';
@@ -30,6 +31,7 @@ function resultOf(rules: Rules, player: Color, resigned: boolean): { text: strin
 }
 
 export default function Chess() {
+  const { t } = useLocale();
   const { close } = useDesktop();
   const rules = useRef(new Rules());
   const engine = useRef<Engine | null>(null);
@@ -367,7 +369,7 @@ export default function Chess() {
           data-square={square}
           className={classes}
           tabIndex={square === focus ? 0 : -1}
-          aria-label={`${square}${piece ? `, ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type as PieceType]}` : ''}${targets.has(square) ? ', legal move' : ''}`}
+          aria-label={`${square}${piece ? `, ${t(piece.color === 'w' ? 'white' : 'black')} ${t(PIECE_NAMES[piece.type as PieceType])}` : ''}${targets.has(square) ? `, ${t('legal move')}` : ''}`}
           aria-pressed={selected === square}
           onKeyDown={event => onSquareKey(event, square)}
           onFocus={() => setFocus(square)}
@@ -381,12 +383,12 @@ export default function Chess() {
 
   return (
     <div className="chess">
-      <nav className="menu-bar" aria-label="Chess menu">
-        <div className="menu-bar-item"><button onClick={() => { searchId.current += 1; setThinking(false); setStatus('setup'); }}>New Game…</button></div>
-        <div className="menu-bar-item"><button disabled={thinking || status !== 'playing'} onClick={undo}>Undo</button></div>
-        <div className="menu-bar-item"><button onClick={() => setFlipped(current => !current)}>Flip Board</button></div>
-        <div className="menu-bar-item"><button disabled={status !== 'playing'} onClick={resign}>Resign</button></div>
-        <div className="menu-bar-item"><button onClick={() => close('chess')}>Exit</button></div>
+      <nav className="menu-bar" aria-label={t("Chess menu")}>
+        <div className="menu-bar-item"><button onClick={() => { searchId.current += 1; setThinking(false); setStatus('setup'); }}>{t("New Game…")}</button></div>
+        <div className="menu-bar-item"><button disabled={thinking || status !== 'playing'} onClick={undo}>{t("Undo")}</button></div>
+        <div className="menu-bar-item"><button onClick={() => setFlipped(current => !current)}>{t("Flip Board")}</button></div>
+        <div className="menu-bar-item"><button disabled={status !== 'playing'} onClick={resign}>{t("Resign")}</button></div>
+        <div className="menu-bar-item"><button onClick={() => close('chess')}>{t("Exit")}</button></div>
       </nav>
       <div className="chess-main">
         <div className="board-wrap" ref={wrap}>
@@ -398,7 +400,7 @@ export default function Chess() {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             role="grid"
-            aria-label={`Chess board, you play ${player === 'w' ? 'white' : 'black'}`}
+            aria-label={t('Chess board, you play {color}', { color: t(player === 'w' ? 'white' : 'black') })}
           >
             {squares}
             {status !== 'setup' && tokens.map(token => {
@@ -418,9 +420,9 @@ export default function Chess() {
             {pending && (() => {
               const { col, row } = squareToXY(pending.to, flipped);
               return (
-                <div className="promotion" style={{ left: col * cell, top: row < 4 ? row * cell : (row - 3) * cell }} role="dialog" aria-label="Promote to">
+                <div className="promotion" style={{ left: col * cell, top: row < 4 ? row * cell : (row - 3) * cell }} role="dialog" aria-label={t("Promote to")}>
                   {(row < 4 ? PROMOTIONS : [...PROMOTIONS].reverse()).map(type => (
-                    <button key={type} aria-label={`Promote to ${PIECE_NAMES[type]}`} onClick={() => { play(pending.from, pending.to, type); setPending(null); }}>
+                    <button key={type} aria-label={t('Promote to {piece}', { piece: t(PIECE_NAMES[type]) })} onClick={() => { play(pending.from, pending.to, type); setPending(null); }}>
                       <img src={pieceUrl(player, type)} alt="" />
                     </button>
                   ))}
@@ -433,54 +435,55 @@ export default function Chess() {
           <div className="opponent-card">
             <span className="opponent-avatar"><Icon name="user" size={44} /><b>{persona.age}</b></span>
             <div>
-              <strong>{persona.name}</strong>
-              <span>about {persona.elo} Elo</span>
+              <strong>{t(persona.name)}</strong>
+              <span>{t('about {elo} Elo', { elo: persona.elo })}</span>
             </div>
           </div>
-          {speech && status !== 'setup' && <p className="speech" key={speech} role="status">{speech}</p>}
-          <p className={`chess-status ${thinking ? 'is-thinking' : ''}`} role="status">{thinking && <span className="hourglass" aria-hidden="true" />}{statusText}</p>
-          <ol className="move-list" ref={moveList} aria-label="Moves">
+          {speech && status !== 'setup' && <p className="speech" key={speech} role="status">{t(speech)}</p>}
+          <p className={`chess-status ${thinking ? 'is-thinking' : ''}`} role="status">{thinking && <span className="hourglass" aria-hidden="true" />}{t(statusText)}</p>
+          <ol className="move-list" ref={moveList} aria-label={t("Moves")}>
             {pairs.map(([white, black], index) => <li key={index}><span>{index + 1}.</span><span>{white}</span><span>{black ?? ''}</span></li>)}
           </ol>
         </aside>
         {status === 'setup' && (
-          <div className="chess-setup" role="dialog" aria-label="New game">
-            <h2>Who do you want to play?</h2>
-            <div className="opponents" role="radiogroup" aria-label="Opponent">
+          <div className="chess-setup" role="dialog" aria-label={t("New game")}>
+            <h2>{t("Who do you want to play?")}</h2>
+            <div className="opponents" role="radiogroup" aria-label={t("Opponent")}>
               {PERSONAS.map(entry => <OpponentCard key={entry.id} persona={entry} chosen={entry.id === personaId} onChoose={() => setPersonaId(entry.id)} />)}
             </div>
-            <div className="side-choice" role="radiogroup" aria-label="Your colour">
-              <span>You play:</span>
+            <div className="side-choice" role="radiogroup" aria-label={t("Your colour")}>
+              <span>{t("You play:")}</span>
               {([['w', 'White'], ['b', 'Black'], ['random', 'Random']] as const).map(([value, label]) => (
-                <label key={value} className="check-row"><input type="radio" name="side" checked={side === value} onChange={() => setSide(value)} />{label}</label>
+                <label key={value} className="check-row"><input type="radio" name="side" checked={side === value} onChange={() => setSide(value)} />{t(label)}</label>
               ))}
             </div>
-            <button className="xp-button is-default" onClick={() => void start()}>Start Game</button>
+            <button className="xp-button is-default" onClick={() => void start()}>{t("Start Game")}</button>
           </div>
         )}
         {status === 'over' && (
-          <div className="chess-over" role="dialog" aria-label="Game over">
-            <strong>{result}</strong>
-            <span>{persona.name} says: “{speech}”</span>
+          <div className="chess-over" role="dialog" aria-label={t("Game over")}>
+            <strong>{t(result)}</strong>
+            <span>{t('{name} says:', { name: t(persona.name) })} “{t(speech)}”</span>
             <div>
-              <button className="xp-button is-default" onClick={() => void start()}>Rematch</button>
-              <button className="xp-button" onClick={() => setStatus('setup')}>Change Opponent</button>
+              <button className="xp-button is-default" onClick={() => void start()}>{t("Rematch")}</button>
+              <button className="xp-button" onClick={() => setStatus('setup')}>{t("Change Opponent")}</button>
             </div>
           </div>
         )}
       </div>
-      <footer className="status-bar"><span>{statusText}</span><span>Engine: Stockfish 19</span></footer>
+      <footer className="status-bar"><span>{t(statusText)}</span><span>{t("Engine: Stockfish 19")}</span></footer>
     </div>
   );
 }
 
 function OpponentCard({ persona, chosen, onChoose }: { persona: Persona; chosen: boolean; onChoose: () => void }) {
+  const { t } = useLocale();
   return (
     <button role="radio" aria-checked={chosen} className={`opponent ${chosen ? 'is-chosen' : ''}`} onClick={onChoose}>
       <span className="opponent-avatar"><Icon name="user" size={40} /><b>{persona.age}</b></span>
-      <strong>{persona.name}</strong>
-      <span className="opponent-elo">about {persona.elo} Elo</span>
-      <span className="opponent-blurb">{persona.blurb}</span>
+      <strong>{t(persona.name)}</strong>
+      <span className="opponent-elo">{t('about {elo} Elo', { elo: persona.elo })}</span>
+      <span className="opponent-blurb">{t(persona.blurb)}</span>
     </button>
   );
 }

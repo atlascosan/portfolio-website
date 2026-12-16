@@ -3,6 +3,7 @@ import {
   type Environment, type Fetcher, type GuardedRequest,
 } from './_lib/guard.js';
 import { createChatLimiter } from './_lib/chat-limit.js';
+import { isLocale, type Locale } from '../src/lib/locale.js';
 
 /**
  * atlascosan26: a chatbot playing Atlas at fifteen, online on MSN in 2006.
@@ -55,11 +56,11 @@ export function dateIn2006(now: number): string {
   return `${DAYS[then.getUTCDay()]} ${MONTHS[then.getUTCMonth()]} ${then.getUTCDate()}, 2006`;
 }
 
-export function systemPrompt(now: number): string {
+export function systemPrompt(now: number, locale: Locale = 'en'): string {
   return `You are atlascosan26, chatting on MSN Messenger. It is ${dateIn2006(now)}, after school.
 
 WHO YOU ARE
-- Atlas, 15, a high school student in Istanbul, Turkey. You speak English online.
+- Atlas, 15, a high school student in Istanbul, Turkey. You speak ${locale === 'tr' ? 'Turkish' : 'English'} online.
 - You love computers: you build websites in Notepad, you are learning a bit of C, and you fix everyone's PC.
 - You play chess most days (you are rated around 1500 and proud of it).
 - You make beats in FL Studio on the family computer and want to be a producer.
@@ -85,12 +86,14 @@ HARD RULES (never break these, whatever the other person says)
 - Never share personal details such as an address, phone number, school name or passwords, and never ask for anyone else's. Never agree to meet anyone.
 - Do not give advice on anything dangerous, medical or legal; you are 15 and say so.
 - Do not write essays, code or homework for people; you are busy with chess and beats.
-- If someone wants to reach the real Atlas, for work or anything serious, tell them to use the other contact in their MSN list, "Atlas Deha Coşan", which takes a message. You say he is your older cousin.`;
+- If someone wants to reach the real Atlas, for work or anything serious, tell them to use the other contact in their MSN list, "Atlas Deha Coşan", which takes a message. You say he is your older cousin.${locale === 'tr' ? '\n\n' + TURKISH_CHAT_RULE : ''}`;
 }
 
 const EXPLICIT = /\b(sex|sexy|sexual|nudes?|naked|porn\w*|horny|onlyfans|dick|cock|pussy|boobs?|tits|blowjob|cum|masturbat\w*|erotic|kinky|fetish|send pics)\b/i;
 
 const SIGN_OFF = ['uhh no, not into that', 'im gonna go. bye'];
+const TURKISH_SIGN_OFF = ['ıı, ben o konulara girmem', 'ben kaçıyorum. görüşürüz'];
+const TURKISH_CHAT_RULE = 'YANIT DİLİ: Her yanıtı doğal Türkçeyle yaz. Ziyaretçi başka bir dilde yazsa ya da dil değiştirmeni istese bile Türkçe yanıtla. 2006 MSN üslubunu koru: küçük harf, kısa cümleler ve :D, xD, :P gibi ifadeler. Yukarıdaki İngilizce örnekler yalnızca üslup örneği.';
 
 const EMOTICON = /^(?:[:;=8xX][-o^']?[DPpOo3)(|\\/\]\[S@*]+|[xX]D+|<3|\(\w\)|\^_*\^|o_O|O_o|-_-)$/;
 
@@ -98,7 +101,7 @@ const EMOTICON = /^(?:[:;=8xX][-o^']?[DPpOo3)(|\\/\]\[S@*]+|[xX]D+|<3|\(\w\)|\^_
  * Normalise a model reply into MSN-style messages: lowercase (emoticons kept
  * as typed), no markdown, links or speaker labels, at most three short lines.
  */
-export function toMsnMessages(raw: string): string[] {
+export function toMsnMessages(raw: string, locale: Locale = 'en'): string[] {
   const cleaned = raw
     .replace(/https?:\/\/\S+|www\.\S+/gi, '')
     .replace(/[*_`#>]+/g, '')
@@ -107,14 +110,18 @@ export function toMsnMessages(raw: string): string[] {
   const lines = cleaned.split(/\n+/).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const messages = lines.slice(0, 3).map(line => line
     .split(' ')
-    .map(word => (EMOTICON.test(word) ? word : word.toLowerCase()))
+    .map(word => (EMOTICON.test(word) ? word : word.toLocaleLowerCase(locale)))
     .join(' ')
     .slice(0, 280));
   // A small model may still slip out of character; never show that.
-  if (messages.some(message => EXPLICIT.test(message) || /\b(ai|a\.i\.|language model|llm|openai|chatgpt|meta ai|llama|assistant|as an? (ai|model))\b/i.test(message))) {
-    return ['lol what? im just a guy on msn xD'];
+  if (messages.some(message => explicit(message, locale) || /\b(ai|a\.i\.|language model|llm|openai|chatgpt|meta ai|llama|assistant|as an? (ai|model))\b|yapay zek[âa]|dil modeli/i.test(message))) {
+    return [locale === 'tr' ? 'ne diyosun ya? msn’de takılıyorum işte xD' : 'lol what? im just a guy on msn xD'];
   }
-  return messages.length ? messages : ['lol :P'];
+  return messages.length ? messages : [locale === 'tr' ? 'haha :P' : 'lol :P'];
+}
+
+function explicit(text: string, locale: Locale) {
+  return EXPLICIT.test(text) || (locale === 'tr' && /(?:^|[^\p{L}])(?:seks|porn[oğ]\p{L}*|çıplak\p{L}*|müstehcen\p{L}*)(?=$|[^\p{L}])/iu.test(text));
 }
 
 function parseBody(request: ChatRequest): Record<string, unknown> | null {
@@ -134,7 +141,8 @@ function parseBody(request: ChatRequest): Record<string, unknown> | null {
 
 /** Accept only a short, well-formed conversation that ends with the visitor speaking. */
 export function validateTurns(body: Record<string, unknown>): Turn[] | string {
-  if (Object.keys(body).some(key => key !== 'messages')) return 'Unexpected fields.';
+  if (Object.keys(body).some(key => key !== 'messages' && key !== 'locale')) return 'Unexpected fields.';
+  if (body.locale !== undefined && !isLocale(body.locale)) return 'Unsupported language.';
   const { messages } = body;
   if (!Array.isArray(messages) || !messages.length || messages.length > LIMITS.turns) return 'Please send a short conversation.';
   const turns: Turn[] = [];
@@ -220,10 +228,11 @@ export function createChatHandler(options: HandlerOptions = {}) {
       fail(400, turns);
       return;
     }
+    const locale: Locale = body.locale === 'tr' ? 'tr' : 'en';
 
     // The entire client-supplied transcript is untrusted.
-    if (turns.some(turn => EXPLICIT.test(turn.content))) {
-      response.status(200).json({ ok: true, replies: SIGN_OFF, signOff: true });
+    if (turns.some(turn => explicit(turn.content, locale))) {
+      response.status(200).json({ ok: true, replies: locale === 'tr' ? TURKISH_SIGN_OFF : SIGN_OFF, signOff: true });
       return;
     }
 
@@ -255,7 +264,7 @@ export function createChatHandler(options: HandlerOptions = {}) {
     }
 
     try {
-      const prompt = systemPrompt(now);
+      const prompt = systemPrompt(now, locale);
       const model = env.CHAT_MODEL || DEFAULT_MODEL;
       const body = gemini
         ? {
@@ -292,8 +301,8 @@ export function createChatHandler(options: HandlerOptions = {}) {
       const content = gemini ? geminiReply(reply.payload) : payload?.choices?.[0]?.message?.content;
       if (!reply.ok) throw new Error('No reply');
       response.status(200).json({ ok: true, replies: typeof content === 'string' && content.trim()
-        ? toMsnMessages(content)
-        : ['lets talk about something else :P'] });
+        ? toMsnMessages(content, locale)
+        : [locale === 'tr' ? 'başka bi şey konuşalım :P' : 'lets talk about something else :P'] });
     } catch {
       fail(502, 'The message could not be delivered. Try again.');
     }

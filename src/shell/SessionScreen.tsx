@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { profile } from '../data/portfolio';
 import Icon from '../components/Icon';
+import { useLocale } from '../lib/i18n';
+import type { Locale } from '../lib/locale';
 
 export type Phase = 'booting' | 'welcome' | 'desktop' | 'login' | 'shutdown' | 'off' | 'standby';
 
@@ -8,7 +10,7 @@ type Props = {
   phase: Phase;
   /** Shown on the shut-down screen: "restarting" or "shutting down". */
   restarting: boolean;
-  onLogOn: () => void;
+  onLogOn: (locale: Locale) => void;
   onTurnOff: () => void;
   onPowerOn: () => void;
   onWake: () => void;
@@ -17,20 +19,21 @@ type Props = {
 const EXIT_MS = 420;
 
 function Brand() {
+  const { t } = useLocale();
   return (
     <div className="session-brand" aria-hidden="true">
       <img src="/assets/icons/xp-flag.png" width="104" height="92" alt="" draggable={false} />
       <p className="session-brand-name">Atlas<span>xp</span></p>
-      <p className="session-brand-edition">Portfolio Edition</p>
+      <p className="session-brand-edition">{t('Portfolio Edition')}</p>
     </div>
   );
 }
 
-function UserTile({ status }: { status: string }) {
+function UserTile({ status, name = profile.name }: { status: string; name?: string }) {
   return (
     <div className="session-user">
       <span className="session-avatar"><Icon name="user" size={48} /></span>
-      <span className="session-user-text"><strong>{profile.name}</strong><small>{status}</small></span>
+      <span className="session-user-text"><strong>{name}</strong><small>{status}</small></span>
     </div>
   );
 }
@@ -48,6 +51,7 @@ function Frame({ leaving, label, children, footer }: { leaving: boolean; label: 
 
 /** XP's default screen saver: the logo drifting to a new spot every few seconds. */
 function Screensaver({ onWake }: { onWake: () => void }) {
+  const { t } = useLocale();
   const [spot, setSpot] = useState({ x: 50, y: 45, key: 0 });
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -75,12 +79,12 @@ function Screensaver({ onWake }: { onWake: () => void }) {
     };
   }, [onWake]);
   return (
-    <div className="screensaver" role="dialog" aria-modal="true" aria-label="Screen saver. Press any key to return.">
+    <div className="screensaver" role="dialog" aria-modal="true" aria-label={t('Screen saver. Press any key to return.')}>
       <div className="screensaver-logo" key={spot.key} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} aria-hidden="true">
         <img src="/assets/icons/xp-flag.png" width="92" height="81" alt="" draggable={false} />
         <span>Atlas<i>xp</i></span>
       </div>
-      <span className="sr-only">Press any key or move the pointer to return to the desktop.</span>
+      <span className="sr-only">{t('Press any key or move the pointer to return to the desktop.')}</span>
     </div>
   );
 }
@@ -91,6 +95,7 @@ function Screensaver({ onWake }: { onWake: () => void }) {
  * rather than vanish, so the outgoing one lingers briefly while it leaves.
  */
 export default function SessionScreen({ phase, restarting, onLogOn, onTurnOff, onPowerOn, onWake }: Props) {
+  const { t } = useLocale();
   const [shown, setShown] = useState<Phase>(phase);
   const [leaving, setLeaving] = useState(false);
   const focusTarget = useRef<HTMLButtonElement>(null);
@@ -120,14 +125,14 @@ export default function SessionScreen({ phase, restarting, onLogOn, onTurnOff, o
 
   if (shown === 'off') {
     return (
-      <div className="power-off" role="dialog" aria-modal="true" aria-label="The computer is off">
+      <div className="power-off" role="dialog" aria-modal="true" aria-label={t("The computer is off")}>
         <div className="power-off-flash" aria-hidden="true" />
         <div className="power-off-content">
-          <p>It is now safe to turn off<br />your computer.</p>
-          <button ref={focusTarget} className="power-button" onClick={onPowerOn} aria-label="Turn the computer back on">
+          <p>{t('It is now safe to turn off your computer.')}</p>
+          <button ref={focusTarget} className="power-button" onClick={onPowerOn} aria-label={t("Turn the computer back on")}>
             <span aria-hidden="true" />
           </button>
-          <small>or press the power button to start {profile.firstName}&nbsp;xp again</small>
+          <small>{t('or press the power button to start Atlas xp again')}</small>
         </div>
       </div>
     );
@@ -135,10 +140,10 @@ export default function SessionScreen({ phase, restarting, onLogOn, onTurnOff, o
 
   if (shown === 'shutdown') {
     return (
-      <Frame leaving={false} label={restarting ? 'Restarting' : 'Shutting down'}>
+      <Frame leaving={false} label={t(restarting ? 'Restarting' : 'Shutting down')}>
         <div><Brand /></div>
         <div className="session-divider" aria-hidden="true" />
-        <p className="session-message" role="status">{restarting ? 'Atlas xp is restarting…' : 'Saving your settings…'}</p>
+        <p className="session-message" role="status">{t(restarting ? 'Atlas xp is restarting…' : 'Saving your settings…')}</p>
       </Frame>
     );
   }
@@ -147,26 +152,31 @@ export default function SessionScreen({ phase, restarting, onLogOn, onTurnOff, o
     return (
       <Frame
         leaving={leaving}
-        label="Log on"
+        label="Choose a profile / Profil seçin"
         footer={<>
-          <button className="session-turn-off" onClick={onTurnOff}><span className="power-glyph" aria-hidden="true" />Turn off computer</button>
-          <p className="session-hint">After you log on, open <strong>My Projects</strong> to see what {profile.firstName} has built.</p>
+          <button className="session-turn-off" onClick={onTurnOff}><span className="power-glyph" aria-hidden="true" />{t("Turn off computer")}</button>
+          <p className="session-hint">{t('After you log on, open My Projects to see what Atlas has built.')}</p>
         </>}
       >
-        <div className="session-intro"><Brand /><p>To begin, click your user name</p></div>
+        <div className="session-intro"><Brand /><p><span lang="en">Choose a profile</span><br /><span lang="tr">Profil seçin</span></p></div>
         <div className="session-divider" aria-hidden="true" />
-        <button ref={focusTarget} className="session-user-button" onClick={onLogOn} aria-label={`Log on as ${profile.name}`}>
-          <UserTile status={profile.focus} />
-        </button>
+        <div className="session-profiles">
+          <button ref={focusTarget} className="session-user-button" lang="en" onClick={() => onLogOn('en')}>
+            <UserTile name="English" status="English desktop" />
+          </button>
+          <button className="session-user-button" lang="tr" onClick={() => onLogOn('tr')}>
+            <UserTile name="Türkçe" status="Türkçe masaüstü" />
+          </button>
+        </div>
       </Frame>
     );
   }
 
   return (
-    <Frame leaving={leaving} label="Welcome">
-      <p className="session-welcome" aria-hidden="true">welcome</p>
+    <Frame leaving={leaving} label={t('Welcome')}>
+      <p className="session-welcome" aria-hidden="true">{t("welcome")}</p>
       <div className="session-divider" aria-hidden="true" />
-      <div role="status"><UserTile status="Loading your personal settings…" /></div>
+      <div role="status"><UserTile status={t('Loading your personal settings…')} /></div>
     </Frame>
   );
 }

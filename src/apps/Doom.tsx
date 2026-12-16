@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { convertPixels, doomKey, DoomAudio, DOOM_KEYS, download } from '../lib/doom';
 import { useDesktop } from '../shell/context';
@@ -47,6 +48,7 @@ function isExit(error: unknown): boolean {
  * focus, pauses when it loses focus, and plays its sound effects.
  */
 export default function Doom() {
+  const { t } = useLocale();
   const { close } = useDesktop();
   const [phase, setPhase] = useState<Phase>('intro');
   const [progress, setProgress] = useState(0);
@@ -116,7 +118,7 @@ export default function Doom() {
         setPhase('quit');
         return;
       }
-      setError(reason instanceof Error ? reason.message : 'Doom could not start.');
+      setError('Doom could not start.');
       setPhase('error');
     }
   }
@@ -154,7 +156,7 @@ export default function Doom() {
         releaseAll();
         if (isExit(reason)) setPhase('quit');
         else {
-          setError(reason instanceof Error ? reason.message : 'Doom stopped unexpectedly.');
+          setError('Doom stopped unexpectedly.');
           setPhase('error');
         }
         return;
@@ -207,17 +209,17 @@ export default function Doom() {
 
   return (
     <div className="doom">
-      <nav className="menu-bar" aria-label="Doom menu">
-        <div className="menu-bar-item"><button aria-pressed={!muted} onClick={() => setMuted(current => !current)}>Sound: {muted ? 'Off' : 'On'}</button></div>
-        <div className="menu-bar-item"><button disabled={phase !== 'running'} onClick={() => { surface.current?.focus(); press(DOOM_KEYS.escape, true); press(DOOM_KEYS.escape, false); }}>Menu (Esc)</button></div>
-        <div className="menu-bar-item"><button onClick={() => close('doom')}>Exit</button></div>
+      <nav className="menu-bar" aria-label={t("Doom menu")}>
+        <div className="menu-bar-item"><button aria-pressed={!muted} onClick={() => setMuted(current => !current)}>{t("Sound:")}{" "}{muted ? t("Off") : t("On")}</button></div>
+        <div className="menu-bar-item"><button disabled={phase !== 'running'} onClick={() => { surface.current?.focus(); press(DOOM_KEYS.escape, true); press(DOOM_KEYS.escape, false); }}>{t("Menu (Esc)")}</button></div>
+        <div className="menu-bar-item"><button onClick={() => close('doom')}>{t("Exit")}</button></div>
       </nav>
       <div
         ref={surface}
         className="doom-surface"
         tabIndex={0}
         role="application"
-        aria-label="Doom. Click to play; arrow keys or WASD move, Ctrl fires, Space uses."
+        aria-label={t("Doom. Click to play; arrow keys or WASD move, Ctrl fires, Space uses.")}
         onKeyDown={event => onKey(event, true)}
         onKeyUp={event => onKey(event, false)}
         onFocus={() => { setFocused(true); audio.current?.resume(); }}
@@ -236,16 +238,16 @@ export default function Doom() {
 
         {phase === 'running' && !focused && (
           <button className="doom-paused" onClick={() => surface.current?.focus()}>
-            <strong>Paused</strong>
-            <span>Click to keep playing</span>
+            <strong>{t("Paused")}</strong>
+            <span>{t("Click to keep playing")}</span>
           </button>
         )}
 
         {phase === 'running' && touch && (
           <div className="doom-touch" aria-hidden="true">
-            <div className="doom-pad">{PAD.map(entry => <button key={entry.area} style={{ gridArea: entry.area }} {...holdButton(entry.key)}>{entry.label}</button>)}</div>
+            <div className="doom-pad">{PAD.map(entry => <button key={entry.area} style={{ gridArea: entry.area }} {...holdButton(entry.key)}>{t(entry.label)}</button>)}</div>
             <div className="doom-actions">
-              {ACTIONS.map(entry => <button key={entry.label} {...holdButton(entry.key)}>{entry.label}</button>)}
+              {ACTIONS.map(entry => <button key={entry.label} {...holdButton(entry.key)}>{t(entry.label)}</button>)}
               <button {...holdButton(DOOM_KEYS.enter)}>Enter</button>
             </div>
           </div>
@@ -253,25 +255,25 @@ export default function Doom() {
 
         {phase === 'intro' && (
           <div className="doom-intro">
-            <h2>DOOM <span>Freedoom · Phase 1</span></h2>
-            <p>The original Doom engine, compiled to WebAssembly, playing the levels of Freedoom, a free and open-source episode made for it.</p>
+            <h2>DOOM <span>{t("Freedoom · Phase 1")}</span></h2>
+            <p>{t("The original Doom engine, compiled to WebAssembly, playing the levels of Freedoom, a free and open-source episode made for it.")}</p>
             <dl className="doom-controls">
-              <dt>Move</dt><dd>Arrow keys or W A S D</dd>
-              <dt>Fire</dt><dd>Ctrl, F or left click</dd>
-              <dt>Open doors</dt><dd>Space or E</dd>
-              <dt>Run</dt><dd>Shift</dd>
-              <dt>Weapons</dt><dd>1 – 7</dd>
-              <dt>Map</dt><dd>Tab</dd>
+              <dt>{t("Move")}</dt><dd>{t("Arrow keys or W A S D")}</dd>
+              <dt>{t("Fire")}</dt><dd>{t("Ctrl, F or left click")}</dd>
+              <dt>{t("Open doors")}</dt><dd>{t("Space or E")}</dd>
+              <dt>{t("Run")}</dt><dd>Shift</dd>
+              <dt>{t("Weapons")}</dt><dd>1 – 7</dd>
+              <dt>{t("Map")}</dt><dd>Tab</dd>
             </dl>
-            <button className="xp-button is-default" onClick={() => void start()}>Play</button>
-            <small>Downloads about 10 MB the first time.</small>
+            <button className="xp-button is-default" onClick={() => void start()}>{t("Play")}</button>
+            <small>{t("Downloads about 10 MB the first time.")}</small>
           </div>
         )}
 
         {phase === 'loading' && (
           <div className="doom-intro" role="status">
-            <h2>Loading Doom…</h2>
-            <div className="progress" aria-label="Download progress" aria-valuenow={Math.round(progress * 100)} role="progressbar">
+            <h2>{t("Loading Doom…")}</h2>
+            <div className="progress" aria-label={t("Download progress")} aria-valuenow={Math.round(progress * 100)} role="progressbar">
               <span style={{ width: `${progress * 100}%` }} />
             </div>
             <small>{Math.round(progress * 100)}%</small>
@@ -280,17 +282,17 @@ export default function Doom() {
 
         {(phase === 'quit' || phase === 'error') && (
           <div className="doom-intro" role="status">
-            <h2>{phase === 'quit' ? 'Thanks for playing.' : 'Doom stopped.'}</h2>
-            {error && <p>{error}</p>}
+            <h2>{phase === 'quit' ? t("Thanks for playing.") : t("Doom stopped.")}</h2>
+            {error && <p>{t(error)}</p>}
             <div className="doom-buttons">
-              <button className="xp-button is-default" onClick={() => void start()}>Play again</button>
-              <button className="xp-button" onClick={() => close('doom')}>Close</button>
+              <button className="xp-button is-default" onClick={() => void start()}>{t("Play again")}</button>
+              <button className="xp-button" onClick={() => close('doom')}>{t("Close")}</button>
             </div>
           </div>
         )}
       </div>
       <footer className="status-bar">
-        <span>{phase === 'running' ? (focused ? 'Playing — Esc opens the menu' : 'Paused') : 'Doom engine (doomgeneric) · Freedoom levels'}</span>
+        <span>{phase === 'running' ? (focused ? t("Playing — Esc opens the menu") : t("Paused")) : t("Doom engine (doomgeneric) · Freedoom levels")}</span>
         <span>GPL · BSD</span>
       </footer>
     </div>

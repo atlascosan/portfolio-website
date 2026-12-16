@@ -1,5 +1,7 @@
+import { useLocale } from '../lib/i18n';
 import { useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { education, experiences, projects, training, type Project } from '../data/portfolio';
+import type { Project } from '../data/portfolio';
+import { usePortfolio } from '../data/localizedPortfolio';
 import { useDesktop } from '../shell/context';
 import Icon from '../components/Icon';
 
@@ -18,18 +20,20 @@ function FolderHeader({ eyebrow, title, lead, icon }: { eyebrow: string; title: 
 }
 
 export function Projects() {
+  const { t, formatLocale } = useLocale();
   const { open } = useDesktop();
+  const { projects } = usePortfolio();
   const [query, setQuery] = useState('');
-  const needle = query.trim().toLowerCase();
-  const matches = projects.filter(project => `${project.title} ${project.category} ${project.summary} ${project.technologies.join(' ')}`.toLowerCase().includes(needle));
+  const needle = query.trim().toLocaleLowerCase(formatLocale);
+  const matches = projects.filter(project => `${project.title} ${project.category} ${project.summary} ${project.technologies.join(' ')}`.toLocaleLowerCase(formatLocale).includes(needle));
   return (
     <>
-      <FolderHeader eyebrow="My Documents" title="Things I’ve built." lead="Backend systems, practical AI, and a few interesting questions." icon="folder" />
+      <FolderHeader eyebrow={t("My Documents")} title={t("Things I’ve built.")} lead={t("Backend systems, practical AI, and a few interesting questions.")} icon="folder" />
       <label className="filter-field">
-        <span>Look for</span>
-        <input type="search" placeholder="a project or a technology, e.g. Python" value={query} onChange={event => setQuery(event.target.value)} />
+        <span>{t("Look for")}</span>
+        <input type="search" placeholder={t("a project or a technology, e.g. Python")} value={query} onChange={event => setQuery(event.target.value)} />
       </label>
-      <GroupHeading>{needle ? `Search results (${matches.length})` : `Selected work (${projects.length})`}</GroupHeading>
+      <GroupHeading>{needle ? t('Search results ({count})', { count: matches.length }) : t('Selected work ({count})', { count: projects.length })}</GroupHeading>
       <div className="tile-grid">
         {matches.map(project => (
           <button className="tile" key={project.id} onClick={() => open(`project:${project.id}`)}>
@@ -43,15 +47,16 @@ export function Projects() {
           </button>
         ))}
       </div>
-      {!matches.length && <p className="empty-state">Nothing matches “{query.trim()}”. Try a technology such as Python or SQL.</p>}
+      {!matches.length && <p className="empty-state">{t('Nothing matches “{query}”. Try a technology such as Python or SQL.', { query: query.trim() })}</p>}
     </>
   );
 }
 
 /** The project's workflow as a pipeline, with data visibly moving between stages. */
 function Pipeline({ steps }: { steps: string[] }) {
+  const { t } = useLocale();
   return (
-    <ol className="pipeline" aria-label="How the system fits together">
+    <ol className="pipeline" aria-label={t("How the system fits together")}>
       {steps.map((step, index) => (
         <li key={step} style={{ '--step': index } as CSSProperties}>
           <span className="pipeline-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
@@ -63,6 +68,7 @@ function Pipeline({ steps }: { steps: string[] }) {
 }
 
 export function ProjectDetail({ project }: { project: Project }) {
+  const { t } = useLocale();
   const tabs = ['Overview', 'Architecture', ...(project.screenshot ? ['Screenshots'] : [])];
   const [tab, setTab] = useState('Overview');
   const [copied, setCopied] = useState(false);
@@ -92,24 +98,24 @@ export function ProjectDetail({ project }: { project: Project }) {
       <p className="case-lead">{project.summary}</p>
       <div className="tag-row">{project.technologies.map(tag => <i key={tag}>{tag}</i>)}</div>
 
-      <div className="tab-strip" role="tablist" aria-label="Project sections">
+      <div className="tab-strip" role="tablist" aria-label={t("Project sections")}>
         {tabs.map((name, index) => (
-          <button role="tab" id={`tab-${project.id}-${name}`} aria-selected={tab === name} aria-controls={`panel-${project.id}`} tabIndex={tab === name ? 0 : -1} key={name} onClick={() => setTab(name)} onKeyDown={event => tabKeys(event, index)}>{name}</button>
+          <button role="tab" id={`tab-${project.id}-${name}`} aria-selected={tab === name} aria-controls={`panel-${project.id}`} tabIndex={tab === name ? 0 : -1} key={name} onClick={() => setTab(name)} onKeyDown={event => tabKeys(event, index)}>{t(name)}</button>
         ))}
       </div>
       <div className="tab-panel" role="tabpanel" id={`panel-${project.id}`} aria-labelledby={`tab-${project.id}-${tab}`} key={tab}>
         {tab === 'Overview' && <>
-          <h2>The problem</h2>
+          <h2>{t("The problem")}</h2>
           <p>{project.problem}</p>
-          <h2>What I built</h2>
+          <h2>{t("What I built")}</h2>
           <p>{project.contribution}</p>
-          <h2>Outcomes</h2>
+          <h2>{t("Outcomes")}</h2>
           <ul className="check-list">{project.outcomes.map(outcome => <li key={outcome}>{outcome}</li>)}</ul>
         </>}
         {tab === 'Architecture' && <>
-          <h2>How it fits together</h2>
+          <h2>{t("How it fits together")}</h2>
           <Pipeline steps={project.workflow} />
-          <h2>Technical decisions</h2>
+          <h2>{t("Technical decisions")}</h2>
           <ul className="check-list">{project.decisions.map(decision => <li key={decision}>{decision}</li>)}</ul>
         </>}
         {tab === 'Screenshots' && project.screenshot && (
@@ -119,24 +125,25 @@ export function ProjectDetail({ project }: { project: Project }) {
 
       <div className="case-actions">
         {project.links.map(link => <a className="xp-button is-default" href={link.url} key={link.url} target="_blank" rel="noreferrer">{link.label} ↗</a>)}
-        <button className="xp-button" onClick={() => void copyLink()}>{copied ? 'Link copied' : 'Copy project link'}</button>
+        <button className="xp-button" onClick={() => void copyLink()}>{copied ? t("Link copied") : t("Copy project link")}</button>
       </div>
     </article>
   );
 }
 
-type Entry = { organization: string; role: string; dates: string; logo: string | null; description: string };
+type Entry = { organization: string; role: string; dates: string; logo: string | null; description: string; current: boolean };
 
 /** Entries on a vertical rule; roles that are still running get a live marker. */
 function Timeline({ entries }: { entries: Entry[] }) {
+  const { t } = useLocale();
   return (
     <ol className="timeline">
       {entries.map(entry => {
-        const current = /present/i.test(entry.dates);
+        const current = entry.current;
         return (
           <li className={`timeline-entry ${current ? 'is-current' : ''}`} key={entry.organization}>
             <div className={`logo-plate ${entry.logo === 'tacirler' ? 'is-dark' : ''}`}>
-              {entry.logo ? <img src={`/assets/logos/${entry.logo}.png`} alt={`${entry.organization} logo`} loading="lazy" /> : <Icon name="document" size={34} />}
+              {entry.logo ? <img src={`/assets/logos/${entry.logo}.png`} alt={t('{name} logo', { name: entry.organization })} loading="lazy" /> : <Icon name="document" size={34} />}
             </div>
             <div className="timeline-text">
               <h3>{entry.organization}</h3>
@@ -152,22 +159,26 @@ function Timeline({ entries }: { entries: Entry[] }) {
 }
 
 export function Experience() {
+  const { experiences } = usePortfolio();
+  const { t } = useLocale();
   return (
     <>
-      <FolderHeader eyebrow="The journey so far" title="Experience." lead="Building, learning, and taking ownership." icon="folder" />
-      <GroupHeading>{`Roles (${experiences.length})`}</GroupHeading>
+      <FolderHeader eyebrow={t("The journey so far")} title={t("Experience.")} lead={t("Building, learning, and taking ownership.")} icon="folder" />
+      <GroupHeading>{t('Roles ({count})', { count: experiences.length })}</GroupHeading>
       <Timeline entries={experiences} />
     </>
   );
 }
 
 export function Education() {
+  const { education, training } = usePortfolio();
+  const { t } = useLocale();
   return (
     <>
-      <FolderHeader eyebrow="Always learning" title="Education & training." lead="From Istanbul to Hong Kong, and back to the code." icon="folder" />
-      <GroupHeading>{`Degrees (${education.length})`}</GroupHeading>
+      <FolderHeader eyebrow={t("Always learning")} title={t("Education & training.")} lead={t("From Istanbul to Hong Kong, and back to the code.")} icon="folder" />
+      <GroupHeading>{t('Degrees ({count})', { count: education.length })}</GroupHeading>
       <Timeline entries={education} />
-      <GroupHeading>{`Courses & training (${training.length})`}</GroupHeading>
+      <GroupHeading>{t('Courses & training ({count})', { count: training.length })}</GroupHeading>
       <Timeline entries={training} />
     </>
   );

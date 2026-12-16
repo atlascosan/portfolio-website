@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { useLayoutEffect, useRef, type Dispatch, type PointerEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { constrainDrag, type Bounds, type DesktopWindow, type Viewport, type WindowAction } from '../lib/windows';
@@ -32,6 +33,7 @@ function boundsOf(win: DesktopWindow): Bounds {
  * window's content is. The final bounds are committed once, on release.
  */
 export default function Window({ window: win, viewport, active, zIndex, dispatch, onClose, onMinimize, onMaximize, children }: Props) {
+  const { t } = useLocale();
   const element = useRef<HTMLElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const previous = useRef<DesktopWindow | null>(null);
@@ -120,7 +122,7 @@ export default function Window({ window: win, viewport, active, zIndex, dispatch
     <section
       ref={element}
       role="dialog"
-      aria-label={win.title}
+      aria-label={t(win.title)}
       aria-modal="false"
       className={className}
       data-window-id={win.id}
@@ -138,11 +140,11 @@ export default function Window({ window: win, viewport, active, zIndex, dispatch
         onDoubleClick={event => { if (!(event.target as HTMLElement).closest('button')) onMaximize(win.id); }}
       >
         <Icon name={win.icon} size={16} />
-        <h2>{win.title}</h2>
+        <h2>{t(win.title)}</h2>
         <div className="window-controls">
-          <button className="control-minimize" aria-label={`Minimize ${win.title}`} title="Minimize" onClick={() => onMinimize(win.id)}><span /></button>
-          <button className={win.maximized ? 'control-restore' : 'control-maximize'} aria-label={`${win.maximized ? 'Restore' : 'Maximize'} ${win.title}`} title={win.maximized ? 'Restore Down' : 'Maximize'} onClick={() => onMaximize(win.id)}><span /></button>
-          <button className="control-close" aria-label={`Close ${win.title}`} title="Close" onClick={() => onClose(win.id)}><span /></button>
+          <button className="control-minimize" aria-label={t('Minimize {name}', { name: t(win.title) })} title={t("Minimize")} onClick={() => onMinimize(win.id)}><span /></button>
+          <button className={win.maximized ? 'control-restore' : 'control-maximize'} aria-label={t(win.maximized ? 'Restore {name}' : 'Maximize {name}', { name: t(win.title) })} title={win.maximized ? t("Restore Down") : t("Maximize")} onClick={() => onMaximize(win.id)}><span /></button>
+          <button className="control-close" aria-label={t('Close {name}', { name: t(win.title) })} title={t("Close")} onClick={() => onClose(win.id)}><span /></button>
         </div>
       </header>
       <div className="window-body">{children}</div>

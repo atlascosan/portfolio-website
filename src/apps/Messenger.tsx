@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { useRef, useState, type FormEvent } from 'react';
 import { profile } from '../data/portfolio';
 import { sound } from '../lib/sound';
@@ -14,6 +15,7 @@ const MAXIMUM_LENGTH = 4000;
  * the message by email; nothing here pretends to be a live chat.
  */
 export default function Messenger() {
+  const { t } = useLocale();
   const { nudge, open } = useDesktop();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,7 +38,7 @@ export default function Messenger() {
     event.preventDefault();
     if (sending) return;
     if (message.trim().length < MINIMUM_LENGTH) {
-      fail(`Please write at least ${MINIMUM_LENGTH} characters.`);
+      fail(t('Please write at least {count} characters.', { count: MINIMUM_LENGTH }));
       return;
     }
     const signature = JSON.stringify([name.trim(), email.trim(), message.trim()]);
@@ -64,7 +66,7 @@ export default function Messenger() {
       request.current = { id: crypto.randomUUID(), signature: '' };
       sound.play('send');
     } catch (reason) {
-      fail(reason instanceof Error && reason.name !== 'TimeoutError' ? reason.message : 'The connection timed out. Your message is still here; please try again.');
+      fail(t(reason instanceof Error && reason.name !== 'TimeoutError' ? reason.message : 'The connection timed out. Your message is still here; please try again.'));
     } finally {
       setSending(false);
     }
@@ -74,58 +76,58 @@ export default function Messenger() {
     <div className="msn">
       <div className="msn-top">
         <div className="msn-wordmark"><Icon name="msn" size={34} /><span>msn<strong>Messenger</strong></span></div>
-        <span className="msn-status"><i aria-hidden="true" />Online</span>
+        <span className="msn-status"><i aria-hidden="true" />{t("Online")}</span>
       </div>
       <div className="msn-profile">
         <div className="msn-avatar"><Icon name="user" size={48} /></div>
         <div>
           <h1>Atlas Coşan</h1>
-          <span>{profile.focus}</span>
-          <p>Leave a message. I’ll reply by email.</p>
+          <span>{t(profile.focus)}</span>
+          <p>{t("Leave a message. I’ll reply by email.")}</p>
         </div>
       </div>
       <div className="msn-contacts">
-        <span>Online (2)</span>
-        <button onClick={() => setShowForm(current => !current)} aria-expanded={showForm} aria-label={showForm ? 'Hide the message form' : 'Show the message form'}><i aria-hidden="true" /></button>
+        <span>{t("Online (2)")}</span>
+        <button onClick={() => setShowForm(current => !current)} aria-expanded={showForm} aria-label={showForm ? t("Hide the message form") : t("Show the message form")}><i aria-hidden="true" /></button>
       </div>
       <button className="msn-contact is-online" onClick={() => open('chat')}>
-        <i className="msn-dot" aria-hidden="true" /><span>atlascosan26 <small>~*~ chess n beats ~*~ (AI, from 2006)</small></span><span aria-hidden="true">›</span>
+        <i className="msn-dot" aria-hidden="true" /><span>atlascosan26 <small>{t("~*~ chess n beats ~*~ (AI, from 2006)")}</small></span><span aria-hidden="true">›</span>
       </button>
       <button className="msn-contact" onClick={() => setShowForm(true)}>
-        <Icon name="msn" size={22} /><span>{profile.name} <small>(Leave a message)</small></span><span aria-hidden="true">›</span>
+        <Icon name="msn" size={22} /><span>{profile.name} <small>{t("(Leave a message)")}</small></span><span aria-hidden="true">›</span>
       </button>
       {showForm && <>
-        <p className="msn-note"><Icon name="mail" size={16} />Your message goes to Atlas’s email. He’ll reply there.</p>
+        <p className="msn-note"><Icon name="mail" size={16} />{t("Your message goes to Atlas’s email. He’ll reply there.")}</p>
         {sent.length > 0 && (
-          <section className="msn-history" role="log" aria-label="Sent messages" aria-live="polite">
-            <h2>Sent messages</h2>
+          <section className="msn-history" role="log" aria-label={t("Sent messages")} aria-live="polite">
+            <h2>{t("Sent messages")}</h2>
             {sent.map((item, index) => (
-              <div className="msn-message" key={index}><strong>{item.name} says:</strong><p>{item.text}</p><span>Accepted for email delivery.</span></div>
+              <div className="msn-message" key={index}><strong>{t('{name} says:', { name: item.name })}</strong><p>{item.text}</p><span>{t("Accepted for email delivery.")}</span></div>
             ))}
           </section>
         )}
         <form className="msn-form" onSubmit={submit}>
           <div className="msn-identity">
-            <label>Your name<input autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} required placeholder="Your name" /></label>
-            <label>Your email<input type="email" autoComplete="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} required placeholder="you@example.com" /></label>
+            <label>{t("Your name")}<input autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} required placeholder={t("Your name")} /></label>
+            <label>{t("Your email")}<input type="email" autoComplete="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} required placeholder="you@example.com" /></label>
           </div>
-          <label className="honeypot" aria-hidden="true">Website<input ref={website} tabIndex={-1} autoComplete="off" name="website" /></label>
+          <label className="honeypot" aria-hidden="true">{t("Website")}<input ref={website} tabIndex={-1} autoComplete="off" name="website" /></label>
           <div className="msn-compose-bar">
-            <button type="button" onClick={() => nudge('msn')} title="Send a nudge"><span className="msn-nudge-glyph" aria-hidden="true" />Nudge</button>
+            <button type="button" onClick={() => nudge('msn')} title={t("Send a nudge")}><span className="msn-nudge-glyph" aria-hidden="true" />{t("Nudge")}</button>
             <span>{message.length} / {MAXIMUM_LENGTH}</span>
           </div>
           <label className="msn-compose">
-            <span className="sr-only">Your message</span>
-            <textarea maxLength={MAXIMUM_LENGTH} minLength={MINIMUM_LENGTH} value={message} onChange={event => setMessage(event.target.value)} required placeholder="Hi Atlas, I’d love to talk about…" rows={3} />
+            <span className="sr-only">{t("Your message")}</span>
+            <textarea maxLength={MAXIMUM_LENGTH} minLength={MINIMUM_LENGTH} value={message} onChange={event => setMessage(event.target.value)} required placeholder={t("Hi Atlas, I’d love to talk about…")} rows={3} />
           </label>
           {error && <p className="msn-error" role="alert">{error}</p>}
           <div className="msn-send">
-            <span>No account needed.</span>
-            <button className="xp-button is-default" type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
+            <span>{t("No account needed.")}</span>
+            <button className="xp-button is-default" type="submit" disabled={sending}>{sending ? t("Sending…") : t("Send")}</button>
           </div>
         </form>
       </>}
-      <footer className="msn-footer"><a href={`mailto:${profile.email}`}>Email directly</a><span>MSN Messenger</span></footer>
+      <footer className="msn-footer"><a href={`mailto:${profile.email}`}>{t("Email directly")}</a><span>MSN Messenger</span></footer>
     </div>
   );
 }

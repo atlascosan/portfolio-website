@@ -1,3 +1,4 @@
+import { useLocale } from '../lib/i18n';
 import { memo, useEffect, useState, type RefObject } from 'react';
 import type { AppId } from '../data/apps';
 import type { DesktopWindow } from '../lib/windows';
@@ -31,6 +32,7 @@ function SpeakerIcon({ muted }: { muted: boolean }) {
 
 /** Ticks on the minute rather than on an arbitrary interval, so it never lags. */
 function Clock() {
+  const { locale, formatLocale } = useLocale();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     let timer = 0;
@@ -43,22 +45,23 @@ function Clock() {
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', resync); };
   }, []);
   return (
-    <time dateTime={now.toISOString()} title={now.toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}>
-      {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+    <time dateTime={now.toISOString()} title={now.toLocaleDateString(formatLocale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}>
+      {now.toLocaleTimeString(locale === 'tr' ? 'tr-TR' : 'en-US', { hour: 'numeric', minute: '2-digit' })}
     </time>
   );
 }
 
 function Taskbar({ windows, order, activeId, startOpen, startRef, soundOn, onToggleStart, onTask, onShowDesktop, onOpen, onToggleSound }: Props) {
+  const { t } = useLocale();
   const byId = new Map(windows.map(win => [win.id, win]));
   return (
     <footer className="taskbar">
-      <button ref={startRef} className={`start-button ${startOpen ? 'is-open' : ''}`} aria-label="Start menu" aria-haspopup="menu" aria-expanded={startOpen} onClick={onToggleStart}>
-        <Icon name="windows" size={22} /><span>start</span>
+      <button ref={startRef} className={`start-button ${startOpen ? 'is-open' : ''}`} aria-label={t("Start menu")} aria-haspopup="menu" aria-expanded={startOpen} onClick={onToggleStart}>
+        <Icon name="windows" size={22} /><span>{t("start")}</span>
       </button>
       <div className="quick-launch">
-        <button aria-label="Show desktop" title="Show Desktop" onClick={onShowDesktop}><Icon name="computer" size={16} /></button>
-        <button aria-label="Open MSN Messenger" title="MSN Messenger" onClick={() => onOpen('msn')}><Icon name="msn" size={16} /></button>
+        <button aria-label={t("Show desktop")} title={t("Show Desktop")} onClick={onShowDesktop}><Icon name="computer" size={16} /></button>
+        <button aria-label={t("Open MSN Messenger")} title="MSN Messenger" onClick={() => onOpen('msn')}><Icon name="msn" size={16} /></button>
       </div>
       <div className="taskbar-apps">
         {order.map(id => {
@@ -66,15 +69,15 @@ function Taskbar({ windows, order, activeId, startOpen, startRef, soundOn, onTog
           if (!win) return null;
           const pressed = activeId === id && !win.minimized;
           return (
-            <button key={id} data-task-id={id} className={pressed ? 'is-active' : ''} aria-label={`${win.minimized ? 'Restore' : pressed ? 'Minimize' : 'Focus'} ${win.title}`} aria-pressed={pressed} title={win.title} onClick={() => onTask(id)}>
-              <Icon name={win.icon} size={16} /><span>{win.title}</span>
+            <button key={id} data-task-id={id} className={pressed ? 'is-active' : ''} aria-label={t(win.minimized ? 'Restore {name}' : pressed ? 'Minimize {name}' : 'Focus {name}', { name: t(win.title) })} aria-pressed={pressed} title={t(win.title)} onClick={() => onTask(id)}>
+              <Icon name={win.icon} size={16} /><span>{t(win.title)}</span>
             </button>
           );
         })}
       </div>
       <div className="system-tray">
-        <button aria-label={soundOn ? 'Mute sounds' : 'Turn sounds on'} aria-pressed={soundOn} title={soundOn ? 'Sounds: on' : 'Sounds: off'} onClick={onToggleSound}><SpeakerIcon muted={!soundOn} /></button>
-        <button aria-label="Open Outlook Express" title="Outlook Express" onClick={() => onOpen('mail')}><Icon name="mail" size={16} /></button>
+        <button aria-label={soundOn ? t("Mute sounds") : t("Turn sounds on")} aria-pressed={soundOn} title={soundOn ? t("Sounds: on") : t("Sounds: off")} onClick={onToggleSound}><SpeakerIcon muted={!soundOn} /></button>
+        <button aria-label={t("Open Outlook Express")} title="Outlook Express" onClick={() => onOpen('mail')}><Icon name="mail" size={16} /></button>
         <Clock />
       </div>
     </footer>

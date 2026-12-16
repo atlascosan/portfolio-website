@@ -1,6 +1,10 @@
+import { useLocale } from '../lib/i18n';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { AppId } from '../data/apps';
-import { education, experiences, profile, projects, site, skills } from '../data/portfolio';
+import { projects as originalProjects, site } from '../data/portfolio';
+import { localizedPortfolio, usePortfolio } from '../data/localizedPortfolio';
+import { translate } from '../lib/i18n';
+import type { Locale } from '../lib/locale';
 import { isWallpaperMode, WALLPAPER_LABELS, WALLPAPER_MODES } from '../lib/sky';
 import { sound } from '../lib/sound';
 import { useDesktop, type DesktopApi } from '../shell/context';
@@ -44,12 +48,12 @@ const COMPLETIONS = [
   'wallpaper', 'sound', 'crt', 'date', 'time', 'ver', 'whoami', 'echo', 'cls', 'clear', 'exit',
 ];
 
-function tree(): string[] {
+function tree({ projects, experiences, education }: typeof localizedPortfolio.en, t: ReturnType<typeof useLocale>['t']): string[] {
   const lines = ['C:\\ATLAS'];
   const folders: [string, string[]][] = [
-    ['My Projects', projects.map(project => project.shortTitle)],
-    ['Experience', experiences.map(entry => entry.organization)],
-    ['Education & Training', education.map(entry => entry.organization)],
+    [t('My Projects'), projects.map(project => project.shortTitle)],
+    [t('Experience'), experiences.map(entry => entry.organization)],
+    [t('Education & Training'), education.map(entry => entry.organization)],
   ];
   folders.forEach(([name, children], index) => {
     const last = index === folders.length - 1;
@@ -60,73 +64,78 @@ function tree(): string[] {
 }
 
 /** Interpret one line. Pure apart from the desktop actions it asks for. */
-function execute(raw: string, desktop: DesktopApi): string[] {
+function execute(raw: string, desktop: DesktopApi, locale: Locale, formatLocale: string, data: typeof localizedPortfolio.en): string[] {
+  const { profile, projects, education, skills } = data;
+  const t = (text: string, values?: Record<string, string | number>) => translate(locale, text, values);
   const [name, ...rest] = raw.trim().split(/\s+/);
   const command = name.toLowerCase();
   const argument = rest.join(' ');
   const now = new Date();
 
-  if (command === 'help' || command === '?') return HELP;
+  if (command === 'help' || command === '?') return HELP.map(line => t(line));
   if (command === 'about') return [profile.name, '', profile.intro, '', profile.location, profile.availability];
   if (command === 'whoami') return [`atlas-pc\\${profile.firstName.toLowerCase()}`];
-  if (command === 'ver') return ['', `Atlas xp [Version ${site.version}]`];
-  if (command === 'date') return [`The current date is: ${now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}`];
-  if (command === 'time') return [`The current time is: ${now.toLocaleTimeString('en-GB')}`];
-  if (command === 'echo') return [argument || 'ECHO is on.'];
-  if (command === 'tree') return tree();
+  if (command === 'ver') return ['', t('Atlas xp [Version {version}]', { version: site.version })];
+  if (command === 'date') return [t('The current date is: {date}', { date: now.toLocaleDateString(formatLocale, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) })];
+  if (command === 'time') return [t('The current time is: {time}', { time: now.toLocaleTimeString(formatLocale) })];
+  if (command === 'echo') return [argument || t('ECHO is on.')];
+  if (command === 'tree') return tree(data, t);
   if (command === 'dir') {
-    return [' Directory of C:\\Atlas', '', ...['projects', 'experience', 'education', 'skills', 'cv'].map(entry => ` <DIR>          ${entry}`), `               ${projects.length} project(s) inside My Projects`];
+    return [t(' Directory of C:\\Atlas'), '', ...['projects', 'experience', 'education', 'skills', 'cv'].map(entry => ` <DIR>          ${entry}`), t('               {count} project(s) inside My Projects', { count: projects.length })];
   }
   if (command === 'systeminfo') {
     return [
-      `Host Name:        ATLAS-PC`,
-      `OS Name:          Atlas xp Professional, Portfolio Edition`,
-      `OS Version:       ${site.version}`,
-      `Registered Owner: ${profile.name}`,
-      `Location:         ${profile.location}`,
-      `Focus:            ${profile.focus}`,
-      `Education:        ${education[0].role}, ${education[0].organization}`,
+      `${t('Host Name:').padEnd(18)}ATLAS-PC`,
+      `${t('OS Name:').padEnd(18)}Atlas xp Professional, ${t('Portfolio Edition')}`,
+      `${t('OS Version:').padEnd(18)}${site.version}`,
+      `${t('Registered Owner:').padEnd(18)}${profile.name}`,
+      `${t('Location:').padEnd(18)}${profile.location}`,
+      `${t('Focus:').padEnd(18)}${profile.focus}`,
+      `${t('Education:').padEnd(18)}${education[0].role}, ${education[0].organization}`,
       ...skills.map(group => `${`${group.group}:`.padEnd(18)}${group.items.join(', ')}`),
-      `Status:           ${profile.availability}`,
+      `${t('Status:').padEnd(18)}${profile.availability}`,
     ];
   }
   if (command === 'github' || command === 'linkedin') {
     window.open(profile[command], '_blank', 'noopener,noreferrer');
-    return ['Opening your browser…'];
+    return [t('Opening your browser…')];
   }
   if (command === 'open' || command === 'start') {
     const wanted = argument.toLowerCase();
-    if (!wanted) return ['Usage: open <project>', ...projects.map(project => `  ${project.id}`)];
-    const project = projects.find(entry => entry.id === wanted || entry.shortTitle.toLowerCase() === wanted || entry.title.toLowerCase().includes(wanted));
+    if (!wanted) return [t('Usage: open <project>'), ...projects.map(project => `  ${project.id}`)];
+    const matches = (entry: (typeof projects)[number]) => entry.id === wanted
+      || entry.shortTitle.toLocaleLowerCase(formatLocale) === argument.toLocaleLowerCase(formatLocale)
+      || entry.title.toLocaleLowerCase(formatLocale).includes(argument.toLocaleLowerCase(formatLocale));
+    const project = projects.find(matches) ?? originalProjects.find(matches);
     if (project) {
       desktop.open(`project:${project.id}`);
-      return [`Opening ${project.title}…`];
+      return [t('Opening {name}…', { name: t(project.title) })];
     }
     if (WINDOWS[wanted]) {
       desktop.open(WINDOWS[wanted]);
-      return [`Opening ${wanted}…`];
+      return [t('Opening {name}…', { name: wanted })];
     }
-    return [`The system cannot find '${argument}'. Try: ${projects.map(entry => entry.id).join(', ')}`];
+    return [t("The system cannot find '{name}'. Try: {suggestions}", { name: argument, suggestions: projects.map(entry => entry.id).join(', ') })];
   }
   if (command === 'wallpaper') {
     const wanted = argument.toLowerCase();
-    if (!isWallpaperMode(wanted)) return [`Current: ${WALLPAPER_LABELS[desktop.settings.wallpaper]}`, `Usage: wallpaper ${WALLPAPER_MODES.join(' | ')}`];
+    if (!isWallpaperMode(wanted)) return [t('Current: {name}', { name: t(WALLPAPER_LABELS[desktop.settings.wallpaper]) }), t('Usage: wallpaper {modes}', { modes: WALLPAPER_MODES.join(' | ') })];
     desktop.updateSettings({ wallpaper: wanted });
-    return [`Background set to ${WALLPAPER_LABELS[wanted]}.`];
+    return [t('Background set to {name}.', { name: t(WALLPAPER_LABELS[wanted]) })];
   }
   if (command === 'sound') {
     const wanted = argument.toLowerCase();
-    if (wanted !== 'on' && wanted !== 'off') return [`Sounds are ${desktop.settings.sound ? 'on' : 'off'}. Usage: sound on | off`];
+    if (wanted !== 'on' && wanted !== 'off') return [t('Sounds are {state}. Usage: sound on | off', { state: t(desktop.settings.sound ? 'on' : 'off') })];
     desktop.updateSettings({ sound: wanted === 'on' });
     sound.setEnabled(wanted === 'on');
     if (wanted === 'on') sound.play('balloon');
-    return [`Sounds are now ${wanted}.`];
+    return [t('Sounds are now {state}.', { state: t(wanted) })];
   }
   if (command === 'crt') {
     const wanted = argument.toLowerCase();
-    if (wanted !== 'on' && wanted !== 'off') return [`The CRT effect is ${desktop.settings.crt ? 'on' : 'off'}. Usage: crt on | off`];
+    if (wanted !== 'on' && wanted !== 'off') return [t('The CRT effect is {state}. Usage: crt on | off', { state: t(desktop.settings.crt ? 'on' : 'off') })];
     desktop.updateSettings({ crt: wanted === 'on' });
-    return [`CRT effect ${wanted}.`];
+    return [t('CRT effect {state}.', { state: t(wanted) })];
   }
   if (command === 'exit') {
     desktop.close('terminal');
@@ -134,21 +143,23 @@ function execute(raw: string, desktop: DesktopApi): string[] {
   }
   if (command === 'shutdown') {
     desktop.turnOff();
-    return ['Shutting down…'];
+    return [t('Shutting down…')];
   }
-  if (command === 'sudo') return ['This incident will be reported. (There is no sudo on Atlas xp.)'];
+  if (command === 'sudo') return [t('This incident will be reported. (There is no sudo on Atlas xp.)')];
   if (WINDOWS[command]) {
     desktop.open(WINDOWS[command]);
-    return [`Opening ${command}…`];
+    return [t('Opening {name}…', { name: command })];
   }
   sound.play('error');
-  return [`'${name}' is not recognized as an internal or external command,`, 'operable program or batch file. Type help for a list.'];
+  return [t("'{name}' is not recognized as an internal or external command,", { name }), t('operable program or batch file. Type help for a list.')];
 }
 
 /** A Command Prompt that speaks portfolio. It runs nothing outside this page. */
 export default function Terminal() {
+  const { t, locale, formatLocale } = useLocale();
+  const portfolio = usePortfolio();
   const desktop = useDesktop();
-  const [lines, setLines] = useState([`Atlas xp [Version ${site.version}]`, '(C) Atlas Deha Coşan. Type help to see what this prompt can do.', '']);
+  const [lines, setLines] = useState([t('Atlas xp [Version {version}]', { version: site.version }), t('(C) Atlas Deha Coşan. Type help to see what this prompt can do.'), '']);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [cursor, setCursor] = useState(-1);
@@ -177,7 +188,7 @@ export default function Terminal() {
       setLines([]);
       return;
     }
-    const output = execute(raw, desktop);
+    const output = execute(raw, desktop, locale, formatLocale, portfolio);
     setLines(current => [...current, `${PROMPT}${raw}`, ...output, '']);
   }
 
@@ -201,12 +212,12 @@ export default function Terminal() {
 
   return (
     <div className="terminal" ref={body} onClick={() => { if (!window.getSelection()?.toString()) prompt.current?.focus(); }}>
-      <div className="terminal-output" role="log" aria-label="Command output">
+      <div className="terminal-output" role="log" aria-label={t("Command output")}>
         {lines.map((line, index) => <div key={index}>{line || '\u00a0'}</div>)}
       </div>
       <form onSubmit={run} className="terminal-prompt">
         <label htmlFor="command-input">{PROMPT}</label>
-        <input ref={prompt} id="command-input" aria-label="Portfolio command" value={input} onChange={event => setInput(event.target.value)} onKeyDown={keys} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+        <input ref={prompt} id="command-input" aria-label={t("Portfolio command")} value={input} onChange={event => setInput(event.target.value)} onKeyDown={keys} autoComplete="off" autoCapitalize="off" spellCheck={false} />
       </form>
     </div>
   );
