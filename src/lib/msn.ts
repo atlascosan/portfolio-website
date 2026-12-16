@@ -14,10 +14,7 @@ export type Speaker = 'atlas' | 'you' | 'system';
 export type Line = { id: number; from: Speaker; text: string; at: number; nudge?: boolean };
 export type Presence = 'online' | 'offline' | 'signed-out';
 
-type State = { lines: Line[]; typing: boolean; presence: Presence; sent: number; opened: boolean; busy: boolean; retryAt: number };
-
-/** Visitor messages per visit before he has to get off the phone line. */
-export const MAX_MESSAGES = 30;
+type State = { lines: Line[]; typing: boolean; presence: Presence; opened: boolean; busy: boolean; retryAt: number };
 
 const OPENINGS = [
   ['heyyy :D', 'who is this? did u get my addy from my myspace lol'],
@@ -28,9 +25,7 @@ const OPENINGS = [
 
 const NUDGE_REPLIES = ['omg stop nudging me xD', 'ok ok im here lol', 'NUDGE WAR :@', 'my whole screen shook lol'];
 const IDLE_LINES = ['u there? :P', 'hellooo?? lol'];
-const SIGN_OFF = ['gtg my mum needs the phone line :(', 'bye!! add me on myspace :D'];
-
-const initialState: State = { lines: [], typing: false, presence: 'online', sent: 0, opened: false, busy: false, retryAt: 0 };
+const initialState: State = { lines: [], typing: false, presence: 'online', opened: false, busy: false, retryAt: 0 };
 let state = initialState;
 let nextId = 1;
 let visit = 0;
@@ -53,7 +48,9 @@ const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)]
 const pause = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 
 function push(from: Speaker, text: string, nudge = false) {
-  set({ lines: [...state.lines, { id: nextId++, from, text, at: Date.now(), nudge }] });
+  const id = nextId++;
+  set({ lines: [...state.lines, { id, from, text, at: Date.now(), nudge }] });
+  return id;
 }
 
 /** Time a teenager takes to type a line, roughly. */
@@ -116,16 +113,8 @@ export async function send(text: string, hooks: Hooks, locale: Locale = 'en') {
   const t = (line: string, values?: Record<string, string>) => translate(locale, line, values);
   const message = text.trim().slice(0, 400);
   if (!message || state.busy || state.retryAt > Date.now() || state.presence === 'signed-out') return;
-  push('you', message);
-  set({ sent: state.sent + 1, busy: true });
-
-  if (state.sent > MAX_MESSAGES) {
-    await say(SIGN_OFF.map(line => t(line)), hooks, session);
-    if (session !== visit) return;
-    set({ presence: 'signed-out', busy: false });
-    push('system', t('atlascosan26 has signed out.'));
-    return;
-  }
+  const messageId = push('you', message);
+  set({ busy: true });
 
   try {
     const response = await fetch('/api/chat', {
@@ -138,9 +127,10 @@ export async function send(text: string, hooks: Hooks, locale: Locale = 'en') {
     if (session !== visit) return;
     if (response.status === 429) {
       const retrySeconds = Number(response.headers.get('Retry-After')) || 60;
-      set({ sent: state.sent - 1, retryAt: Date.now() + 1_000 * Math.min(86_400, Math.max(1, retrySeconds)) });
-      push('system', t('Chat has reached its message limit. Please try again later or message the real Atlas.'));
-      return;
+      const retryAt = Date.now() + 1_000 * Math.min(86_400, Math.max(1, retrySeconds));
+      set({ lines: state.lines.filter(line => line.id !== messageId), retryAt });
+      push('system', t('Chat is taking a break. Your message is still in the composer.'));
+      return 'limited';
     }
     if (response.status === 503) {
       set({ presence: 'offline' });

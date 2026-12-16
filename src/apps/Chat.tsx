@@ -1,6 +1,6 @@
 import { useLocale } from '../lib/i18n';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react';
-import { chatStore, greet, PICKER, poke, receiveNudge, segments, send, MAX_MESSAGES, type Line } from '../lib/msn';
+import { chatStore, greet, PICKER, poke, receiveNudge, segments, send, type Line } from '../lib/msn';
 import { sound } from '../lib/sound';
 import { useDesktop } from '../shell/context';
 import Icon from '../components/Icon';
@@ -72,7 +72,9 @@ export default function Chat() {
     event?.preventDefault();
     if (!draft.trim() || state.busy || coolingDown || state.presence === 'signed-out') return;
     sound.play('send');
-    void send(draft, hooks.current, locale);
+    void send(draft, hooks.current, locale).then(result => {
+      if (result === 'limited') setDraft(current => current || draft);
+    });
     setDraft('');
     setPicker(false);
   }, [draft, state.busy, state.presence, coolingDown, locale]);
@@ -98,7 +100,6 @@ export default function Chat() {
   const lastReceived = [...state.lines].reverse().find(line => line.from === 'atlas' && !line.nudge);
   const presence = t(state.presence === 'online' ? 'Online' : 'Offline');
   const disabled = state.presence === 'signed-out';
-  const remaining = MAX_MESSAGES - state.sent;
   const stampLocale = locale === 'tr' ? 'tr-TR' : 'en-US';
   const stamp = lastReceived
     ? t('Last message received at {time} on {date}.', {
@@ -141,7 +142,6 @@ export default function Chat() {
           )}
         </div>
         <button type="button" onClick={sendNudge} disabled={disabled} title={t("Send a nudge")}><span className="msn-nudge-glyph" aria-hidden="true" />{t("Nudge")}</button>
-        {remaining <= 5 && remaining > 0 && <span className="chat-remaining">{t('{count} messages left this visit', { count: remaining })}</span>}
       </div>
       <form className="chat-compose" onSubmit={submit}>
         <label className="sr-only" htmlFor="chat-input">{t("Message to atlascosan26")}</label>
@@ -151,13 +151,16 @@ export default function Chat() {
           value={draft}
           maxLength={400}
           disabled={disabled}
+          readOnly={state.busy}
           placeholder={disabled ? t("atlascosan26 is offline.") : t("Type a message…")}
           onChange={event => setDraft(event.target.value)}
           onKeyDown={keys}
         />
         <button className="xp-button is-default" type="submit" disabled={disabled || state.busy || coolingDown || !draft.trim()}>{t("Send")}</button>
       </form>
-      <footer className="status-bar"><span role="status">{state.typing ? t("atlascosan26 is writing a message…") : stamp}</span></footer>
+      <footer className="status-bar"><span role="status">{coolingDown
+        ? t('Try again after {time}', { time: new Date(Math.ceil(state.retryAt / 60_000) * 60_000).toLocaleTimeString(stampLocale, { hour: 'numeric', minute: '2-digit' }) })
+        : state.typing ? t("atlascosan26 is writing a message…") : stamp}</span></footer>
     </div>
   );
 }

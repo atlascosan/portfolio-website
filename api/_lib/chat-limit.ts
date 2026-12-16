@@ -3,7 +3,12 @@ import { hash, header, type Environment, type GuardedRequest } from './guard.js'
 
 type Rule = { key: string; maximum: number; seconds: number };
 
-export const CHAT_LIMITS = { sitePerMinute: 4, sitePerDay: 40, visitorPerMinute: 3, visitorPerHour: 10 } as const;
+const VISITOR_HOURLY_LIMIT = 20;
+export const CHAT_LIMITS = {
+  sitePerMinute: 4,
+  sitePerDay: VISITOR_HOURLY_LIMIT * 2,
+  visitorPerHour: VISITOR_HOURLY_LIMIT,
+} as const;
 
 function visitorNetwork(request: GuardedRequest, env: Environment): string {
   // Vercel supplies this header. For local testing use the actual socket.
@@ -40,15 +45,20 @@ export function createChatLimiter() {
       { key: 'site:day', maximum: budget(env.CHAT_SITE_DAILY_LIMIT, CHAT_LIMITS.sitePerDay), seconds: 86_400 },
       { key: 'site:minute', maximum: budget(env.CHAT_SITE_MINUTE_LIMIT, CHAT_LIMITS.sitePerMinute), seconds: 60 },
       { key: `visitor:hour:${ip}`, maximum: CHAT_LIMITS.visitorPerHour, seconds: 3_600 },
-      { key: `visitor:minute:${ip}`, maximum: CHAT_LIMITS.visitorPerMinute, seconds: 60 },
     ];
     for (const [key, times] of local) {
       if (now - times[times.length - 1] >= 86_400_000) local.delete(key);
     }
     const active = rules.map(({ key, seconds }) => (local.get(key) ?? []).filter(time => now - time < seconds * 1_000));
+    let retry = 0;
     for (const [index, rule] of rules.entries()) {
-      if (active[index].length >= rule.maximum) return Math.max(1, Math.ceil((active[index][0] + rule.seconds * 1_000 - now) / 1_000));
+      const times = active[index];
+      if (times.length >= rule.maximum) {
+        const expires = times[times.length - rule.maximum] + rule.seconds * 1_000;
+        retry = Math.max(retry, Math.ceil((expires - now) / 1_000));
+      }
     }
+    if (retry) return retry;
     rules.forEach(({ key }, index) => local.set(key, [...active[index], now]));
     return 0;
   };

@@ -277,11 +277,6 @@
   padding: 0;
 }
 
-.chat-remaining {
-  margin-left: auto;
-  color: #8a5a00;
-}
-
 .chat-compose {
   display: flex;
   gap: 6px;

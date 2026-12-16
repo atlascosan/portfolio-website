@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createChatHandler, dateIn2006, systemPrompt, toMsnMessages, validateTurns, type ChatRequest } from '../api/chat';
-import { segments, transcript, type Line } from '../src/lib/msn';
+import { chatStore, resetChat, segments, send, transcript, type Line } from '../src/lib/msn';
 
 function harness(body: unknown, overrides: Partial<ChatRequest> = {}) {
   const result = { status: 0, body: undefined as unknown, headers: {} as Record<string, string> };
@@ -91,7 +91,7 @@ describe('chat endpoint', () => {
     expect(h.result.status).toBe(405);
   });
 
-  it('shares the visitor burst limit across IPv6 addresses in a /64 and the site limit across networks', async () => {
+  it('lets one visitor use the full minute budget before capping bursts across networks', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ choices: [{ message: { content: 'lol' } }] }));
     let now = 60_000 - 1;
     const handler = createChatHandler({ env, fetch: fetcher, now: () => now });
@@ -102,8 +102,33 @@ describe('chat endpoint', () => {
       results.push(h.result.status);
       now += 1;
     }
-    expect(results).toEqual([200, 200, 200, 429, 200, 429]);
+    expect(results).toEqual([200, 200, 200, 200, 429, 429]);
     expect(fetcher).toHaveBeenCalledTimes(4);
+  });
+
+  it('allows a 20-turn burst over a conversation, then enforces the rolling hourly and daily budgets', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ choices: [{ message: { content: 'lol' } }] }));
+    let now = 7_200_000;
+    const handler = createChatHandler({ env, fetch: fetcher, now: () => now });
+    async function send(remoteAddress: string) {
+      const h = harness(hello, { socket: { remoteAddress } });
+      await handler(h.request, h.response);
+      return h.result;
+    }
+    for (let i = 0; i < 20; i += 1) {
+      expect((await send(i % 2 ? '2001:db8::1' : '2001:db8::2')).status).toBe(200);
+      now += 20_000;
+    }
+    expect(await send('2001:db8::3')).toMatchObject({ status: 429, headers: { 'Retry-After': '3200' } });
+    expect((await send('192.0.2.1')).status).toBe(200);
+
+    now = 7_200_000 + 3_600_000;
+    for (let i = 0; i < 19; i += 1) {
+      expect((await send('2001:db8::1')).status).toBe(200);
+      now += 20_000;
+    }
+    expect((await send('192.0.2.2')).status).toBe(429);
+    expect(fetcher).toHaveBeenCalledTimes(40);
   });
 
   const geminiEnv = { VERCEL: '1', VERCEL_ENV: 'production', GEMINI_API_KEY: 'gemini-test', CHAT_GEMINI_COUNTRIES: 'TR' };
@@ -216,6 +241,23 @@ describe('chat endpoint', () => {
 });
 
 describe('chat client helpers', () => {
+  it('keeps the conversation open and leaves a rate-limited message out of the transcript', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 429, headers: { 'Retry-After': '45' } }));
+    vi.stubGlobal('fetch', fetcher);
+    resetChat();
+    try {
+      const hooks = { onMessage: vi.fn(), onNudge: vi.fn() };
+      expect(await send('still there?', hooks)).toBe('limited');
+      expect(chatStore.get()).toMatchObject({ presence: 'online', busy: false });
+      expect(transcript(chatStore.get().lines)).toEqual([]);
+      await send('still there?', hooks);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    } finally {
+      resetChat();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('turns typed emoticons into pictures and leaves other text alone', () => {
     expect(segments('hey :D how r u xD')).toEqual([{ text: 'hey ' }, { text: ':D', emoticon: '😃' }, { text: ' how r u ' }, { text: 'xD', emoticon: '😆' }]);
     expect(segments('3:Dx')).toEqual([{ text: '3:Dx' }]);
