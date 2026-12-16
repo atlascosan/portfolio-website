@@ -3,9 +3,9 @@ import { hash, header, type Environment, type GuardedRequest } from './guard.js'
 
 type Rule = { key: string; maximum: number; seconds: number };
 
-const VISITOR_HOURLY_LIMIT = 20;
+const VISITOR_HOURLY_LIMIT = 100;
 export const CHAT_LIMITS = {
-  sitePerMinute: 4,
+  sitePerFourMinutes: 50,
   sitePerDay: VISITOR_HOURLY_LIMIT * 2,
   visitorPerHour: VISITOR_HOURLY_LIMIT,
 } as const;
@@ -43,7 +43,7 @@ export function createChatLimiter() {
     const ip = hash(visitorNetwork(request, env));
     const rules: Rule[] = [
       { key: 'site:day', maximum: budget(env.CHAT_SITE_DAILY_LIMIT, CHAT_LIMITS.sitePerDay), seconds: 86_400 },
-      { key: 'site:minute', maximum: budget(env.CHAT_SITE_MINUTE_LIMIT, CHAT_LIMITS.sitePerMinute), seconds: 60 },
+      { key: 'site:four-minutes', maximum: budget(env.CHAT_SITE_FOUR_MINUTE_LIMIT, CHAT_LIMITS.sitePerFourMinutes), seconds: 240 },
       { key: `visitor:hour:${ip}`, maximum: CHAT_LIMITS.visitorPerHour, seconds: 3_600 },
     ];
     for (const [key, times] of local) {

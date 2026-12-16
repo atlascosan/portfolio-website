@@ -91,22 +91,27 @@ describe('chat endpoint', () => {
     expect(h.result.status).toBe(405);
   });
 
-  it('lets one visitor use the full minute budget before capping bursts across networks', async () => {
+  it('allows 50 calls without a one-minute cap and shares the four-minute limit across networks', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ choices: [{ message: { content: 'lol' } }] }));
     let now = 60_000 - 1;
-    const handler = createChatHandler({ env, fetch: fetcher, now: () => now });
-    const results = [];
-    for (const remoteAddress of ['2001:db8::1', '2001:0db8:0:0::2', '2001:db8::3', '2001:db8::4', '192.0.2.1', '192.0.2.2']) {
-      const h = harness(hello, { socket: { remoteAddress } });
+    const handler = createChatHandler({ env: { ...env, CHAT_SITE_MINUTE_LIMIT: '1' }, fetch: fetcher, now: () => now });
+    for (let i = 0; i < 50; i += 1) {
+      const h = harness(hello);
       await handler(h.request, h.response);
-      results.push(h.result.status);
-      now += 1;
+      expect(h.result.status).toBe(200);
     }
-    expect(results).toEqual([200, 200, 200, 200, 429, 429]);
-    expect(fetcher).toHaveBeenCalledTimes(4);
+    now += 239_000;
+    const blocked = harness(hello, { socket: { remoteAddress: '192.0.2.1' } });
+    await handler(blocked.request, blocked.response);
+    expect(blocked.result).toMatchObject({ status: 429, headers: { 'Retry-After': '1' } });
+    expect(fetcher).toHaveBeenCalledTimes(50);
+    now += 1_000;
+    const next = harness(hello);
+    await handler(next.request, next.response);
+    expect(next.result.status).toBe(200);
   });
 
-  it('allows a 20-turn burst over a conversation, then enforces the rolling hourly and daily budgets', async () => {
+  it('allows 100 turns per visitor per hour and 200 total per rolling day', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ choices: [{ message: { content: 'lol' } }] }));
     let now = 7_200_000;
     const handler = createChatHandler({ env, fetch: fetcher, now: () => now });
@@ -115,20 +120,20 @@ describe('chat endpoint', () => {
       await handler(h.request, h.response);
       return h.result;
     }
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < 100; i += 1) {
       expect((await send(i % 2 ? '2001:db8::1' : '2001:db8::2')).status).toBe(200);
-      now += 20_000;
+      now += 5_000;
     }
-    expect(await send('2001:db8::3')).toMatchObject({ status: 429, headers: { 'Retry-After': '3200' } });
+    expect(await send('2001:db8::3')).toMatchObject({ status: 429, headers: { 'Retry-After': '3100' } });
     expect((await send('192.0.2.1')).status).toBe(200);
 
     now = 7_200_000 + 3_600_000;
-    for (let i = 0; i < 19; i += 1) {
+    for (let i = 0; i < 99; i += 1) {
       expect((await send('2001:db8::1')).status).toBe(200);
-      now += 20_000;
+      now += 5_000;
     }
     expect((await send('192.0.2.2')).status).toBe(429);
-    expect(fetcher).toHaveBeenCalledTimes(40);
+    expect(fetcher).toHaveBeenCalledTimes(200);
   });
 
   const geminiEnv = { VERCEL: '1', VERCEL_ENV: 'production', GEMINI_API_KEY: 'gemini-test', CHAT_GEMINI_COUNTRIES: 'TR' };
