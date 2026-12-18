@@ -37,6 +37,13 @@ describe('MSN style', () => {
     expect(toMsnMessages('😃 :P')).toEqual(['We can talk about Atlas’s projects, AI, or Back-end engineering.']);
   });
 
+  it('preserves replies above the old 280-character cap and bounds longer turns', () => {
+    const reply = 'Atlas used validation and human approval. '.repeat(8).trim();
+    expect(toMsnMessages(reply)).toEqual([reply]);
+    expect(toMsnMessages(reply + ' Revalidation'.repeat(12))[0]).toMatch(/\sRevalidation…$/);
+    expect(toMsnMessages(reply + ' Revalidation'.repeat(12))[0].length).toBeLessThanOrEqual(400);
+  });
+
   it('gives the character context for all four portfolio projects', () => {
     const prompt = systemPrompt();
     expect(prompt).toContain('stuck in the past');
