@@ -69,7 +69,7 @@ export async function greet(hooks: Hooks, locale: Locale = 'en') {
   const session = visit;
   set({ opened: true });
   await pause(700);
-  await say([translate(locale, 'Hi! Ask me about Atlas’s projects, AI, or Back-end engineering.')], hooks, session);
+  await say([translate(locale, 'Hey, it’s Atlas. How’s it going? :)')], hooks, session);
 }
 
 /** A nudge back after a quiet spell, once per visit. */
@@ -77,7 +77,7 @@ export async function poke(hooks: Hooks, locale: Locale = 'en') {
   if (state.presence !== 'online' || state.busy || state.lines.some(line => line.nudge && line.from === 'atlas')) return;
   push('atlas', translate(locale, 'atlascosan26 just sent you a nudge.'), true);
   hooks.onNudge();
-  await say([translate(locale, 'I’m here if you have a question about a project.')], hooks, visit);
+  await say([translate(locale, 'I’m around if you want to chat.')], hooks, visit);
 }
 
 export async function receiveNudge(hooks: Hooks, locale: Locale = 'en') {

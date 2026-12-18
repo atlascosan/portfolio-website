@@ -24,32 +24,35 @@ const hello = { messages: [{ role: 'assistant', content: 'heyyy :D' }, { role: '
 const reply = (content: string) => vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 }));
 
 describe('MSN style', () => {
-  it('removes emoji and emoticons while preserving technical terms', () => {
-    expect(toMsnMessages('TEB AI DBA Agent uses an LLM. :D 🧑‍💻 xD 🇹🇷')).toEqual(['TEB AI DBA Agent uses an LLM.']);
+  it('preserves technical terms, emoji, and MSN smileys', () => {
+    const reply = 'I’ve been messing around with a local LLM. Pretty fun so far :D 🧑‍💻';
+    expect(toMsnMessages(reply)).toEqual([reply]);
   });
 
   it('removes labels, markdown, links and extra lines', () => {
     expect(toMsnMessages('atlascosan26: **hey** check www.example.com\nline two\nline three\nline four')).toEqual(['hey check', 'line two', 'line three']);
   });
 
-  it('allows AI discussion and redirects if the output only contains emoji', () => {
+  it('allows AI discussion and uses a casual fallback for an empty reply', () => {
     expect(toMsnMessages('I’m an AI character.')).toEqual(['I’m an AI character.']);
-    expect(toMsnMessages('😃 :P')).toEqual(['We can talk about Atlas’s projects, AI, or Back-end engineering.']);
+    expect(toMsnMessages('😃 :P')).toEqual(['😃 :P']);
+    expect(toMsnMessages(' ', 'tr')).toEqual(['Başka bir şey konuşalım. Bu ara bilgisayarda neyle uğraşıyorsun?']);
   });
 
   it('preserves replies above the old 280-character cap and bounds longer turns', () => {
-    const reply = 'Atlas used validation and human approval. '.repeat(8).trim();
+    const reply = 'I like trying out new tools on my laptop. '.repeat(8).trim();
     expect(toMsnMessages(reply)).toEqual([reply]);
     expect(toMsnMessages(reply + ' Revalidation'.repeat(12))[0]).toMatch(/\sRevalidation…$/);
     expect(toMsnMessages(reply + ' Revalidation'.repeat(12))[0].length).toBeLessThanOrEqual(400);
   });
 
-  it('gives the character context for all four portfolio projects', () => {
+  it('keeps the first-person MSN persona open to small talk and interested in tech', () => {
     const prompt = systemPrompt();
     expect(prompt).toContain('stuck in the past');
-    for (const name of ['Orbeatz', 'EV Routing', 'YouTube Algorithm Performance Analysis', 'TEB AI DBA Agent']) {
-      expect(prompt).toContain(name);
-    }
+    expect(prompt).toContain('Speak in the first person');
+    expect(prompt).toContain('AI, computers, coding');
+    expect(prompt).toContain('including small talk');
+    expect(prompt).not.toContain('Orbeatz');
   });
 });
 
@@ -70,11 +73,11 @@ describe('conversation validation', () => {
 
 describe('chat endpoint', () => {
   it('sends the server-side persona and returns MSN-style replies', async () => {
-    const fetcher = reply('Atlas built Orbeatz to streamline music releases. :P');
+    const fetcher = reply('I was just reading about local AI models. What are you up to? :)');
     const { request, response, result } = harness(hello);
     await createChatHandler({ env, fetch: fetcher as unknown as typeof fetch, now: () => Date.UTC(2026, 10, 14) })(request, response);
     expect(result.status).toBe(200);
-    expect(result.body).toEqual({ ok: true, replies: ['Atlas built Orbeatz to streamline music releases.'] });
+    expect(result.body).toEqual({ ok: true, replies: ['I was just reading about local AI models. What are you up to? :)'] });
     const sent = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(sent.messages[0].role).toBe('system');
     expect(sent.messages[0].content).toContain('atlascosan26');
@@ -196,7 +199,7 @@ describe('chat endpoint', () => {
       }));
     const h = geminiRequest('TR');
     await createChatHandler({ env: { ...geminiEnv, CHAT_API_URL: 'https://example.com', CHAT_MODEL: 'other-model' }, fetch: fetcher })(h.request, h.response);
-    expect(h.result).toMatchObject({ status: 200, body: { replies: ['Hey THERE'] } });
+    expect(h.result).toMatchObject({ status: 200, body: { replies: ['Hey THERE :D'] } });
     const [target, init] = fetcher.mock.calls[0];
     expect(target).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
     expect(init).toMatchObject({ redirect: 'error', headers: { 'x-goog-api-key': 'gemini-test' } });
@@ -230,14 +233,15 @@ describe('chat endpoint', () => {
   it('uses the Turkish profile for direct Gemini replies', async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json({
-        candidates: [{ content: { parts: [{ text: 'TEB projesinde AI ve LLM kullandı. :D' }] } }],
+        candidates: [{ content: { parts: [{ text: 'Bu ara küçük LLM’lerle uğraşıyorum. Kendi bilgisayarında çalıştırması bayağı keyifli :)' }] } }],
       }));
     const h = geminiRequest('TR');
-    h.request.body = { locale: 'tr', messages: [{ role: 'user', content: 'Tell me about the TEB project.' }] };
+    h.request.body = { locale: 'tr', messages: [{ role: 'user', content: 'What are you into lately?' }] };
     await createChatHandler({ env: geminiEnv, fetch: fetcher })(h.request, h.response);
     const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(body.systemInstruction.parts[0].text).toContain('Her yanıtı doğal Türkçeyle yaz.');
-    expect(h.result.body).toEqual({ ok: true, replies: ['TEB projesinde AI ve LLM kullandı.'] });
+    expect(body.systemInstruction.parts[0].text).toContain('birinci tekil şahısla');
+    expect(h.result.body).toEqual({ ok: true, replies: ['Bu ara küçük LLM’lerle uğraşıyorum. Kendi bilgisayarında çalıştırması bayağı keyifli :)'] });
   });
 
   it('rejects unsupported profiles before reserving quota', async () => {
