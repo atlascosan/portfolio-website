@@ -24,9 +24,10 @@ const hello = { messages: [{ role: 'assistant', content: 'heyyy :D' }, { role: '
 const reply = (content: string) => vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 }));
 
 describe('MSN style', () => {
-  it('preserves technical terms, emoji, and MSN smileys', () => {
+  it('lowercases technical terms and MSN smileys while preserving emoji', () => {
     const reply = 'I’ve been messing around with a local LLM. Pretty fun so far :D 🧑‍💻';
-    expect(toMsnMessages(reply)).toEqual([reply]);
+    expect(toMsnMessages(reply)).toEqual(['i’ve been messing around with a local llm. pretty fun so far :d 🧑‍💻']);
+    expect(segments(':d xd')).toEqual([{ text: ':d', emoticon: '😃' }, { text: ' ' }, { text: 'xd', emoticon: '😆' }]);
   });
 
   it('removes labels, markdown, links and extra lines', () => {
@@ -34,15 +35,15 @@ describe('MSN style', () => {
   });
 
   it('allows AI discussion and uses a casual fallback for an empty reply', () => {
-    expect(toMsnMessages('I’m an AI character.')).toEqual(['I’m an AI character.']);
-    expect(toMsnMessages('😃 :P')).toEqual(['😃 :P']);
-    expect(toMsnMessages(' ', 'tr')).toEqual(['Başka bir şey konuşalım. Bu ara bilgisayarda neyle uğraşıyorsun?']);
+    expect(toMsnMessages('I’m an AI character.')).toEqual(['i’m an ai character.']);
+    expect(toMsnMessages('😃 :P')).toEqual(['😃 :p']);
+    expect(toMsnMessages(' ', 'tr')).toEqual(['başka bir şey konuşalım. bu ara bilgisayarda neyle uğraşıyorsun?']);
   });
 
   it('preserves replies above the old 280-character cap and bounds longer turns', () => {
-    const reply = 'I like trying out new tools on my laptop. '.repeat(8).trim();
+    const reply = 'i like trying out new tools on my laptop. '.repeat(8).trim();
     expect(toMsnMessages(reply)).toEqual([reply]);
-    expect(toMsnMessages(reply + ' Revalidation'.repeat(12))[0]).toMatch(/\sRevalidation…$/);
+    expect(toMsnMessages(reply + ' Revalidation'.repeat(12))[0]).toMatch(/\srevalidation…$/);
     expect(toMsnMessages(reply + ' Revalidation'.repeat(12))[0].length).toBeLessThanOrEqual(400);
   });
 
@@ -77,7 +78,7 @@ describe('chat endpoint', () => {
     const { request, response, result } = harness(hello);
     await createChatHandler({ env, fetch: fetcher as unknown as typeof fetch, now: () => Date.UTC(2026, 10, 14) })(request, response);
     expect(result.status).toBe(200);
-    expect(result.body).toEqual({ ok: true, replies: ['I was just reading about local AI models. What are you up to? :)'] });
+    expect(result.body).toEqual({ ok: true, replies: ['i was just reading about local ai models. what are you up to? :)'] });
     const sent = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(sent.messages[0].role).toBe('system');
     expect(sent.messages[0].content).toContain('atlascosan26');
@@ -199,7 +200,7 @@ describe('chat endpoint', () => {
       }));
     const h = geminiRequest('TR');
     await createChatHandler({ env: { ...geminiEnv, CHAT_API_URL: 'https://example.com', CHAT_MODEL: 'other-model' }, fetch: fetcher })(h.request, h.response);
-    expect(h.result).toMatchObject({ status: 200, body: { replies: ['Hey THERE :D'] } });
+    expect(h.result).toMatchObject({ status: 200, body: { replies: ['hey there :d'] } });
     const [target, init] = fetcher.mock.calls[0];
     expect(target).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
     expect(init).toMatchObject({ redirect: 'error', headers: { 'x-goog-api-key': 'gemini-test' } });
@@ -233,7 +234,7 @@ describe('chat endpoint', () => {
   it('uses the Turkish profile for direct Gemini replies', async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json({
-        candidates: [{ content: { parts: [{ text: 'Bu ara küçük LLM’lerle uğraşıyorum. Kendi bilgisayarında çalıştırması bayağı keyifli :)' }] } }],
+        candidates: [{ content: { parts: [{ text: 'Işık açık, küçük AI modelleriyle uğraşıyorum. Kendi bilgisayarımda çalışıyorlar :)' }] } }],
       }));
     const h = geminiRequest('TR');
     h.request.body = { locale: 'tr', messages: [{ role: 'user', content: 'What are you into lately?' }] };
@@ -241,7 +242,7 @@ describe('chat endpoint', () => {
     const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(body.systemInstruction.parts[0].text).toContain('Her yanıtı doğal Türkçeyle yaz.');
     expect(body.systemInstruction.parts[0].text).toContain('birinci tekil şahısla');
-    expect(h.result.body).toEqual({ ok: true, replies: ['Bu ara küçük LLM’lerle uğraşıyorum. Kendi bilgisayarında çalıştırması bayağı keyifli :)'] });
+    expect(h.result.body).toEqual({ ok: true, replies: ['ışık açık, küçük ai modelleriyle uğraşıyorum. kendi bilgisayarımda çalışıyorlar :)'] });
   });
 
   it('rejects unsupported profiles before reserving quota', async () => {

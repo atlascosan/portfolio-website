@@ -69,7 +69,7 @@ export async function greet(hooks: Hooks, locale: Locale = 'en') {
   const session = visit;
   set({ opened: true });
   await pause(700);
-  await say([translate(locale, 'Hey, it’s Atlas. How’s it going? :)')], hooks, session);
+  await say([translate(locale, 'hey, i’m atlas. do we know each other?')], hooks, session);
 }
 
 /** A nudge back after a quiet spell, once per visit. */
@@ -77,7 +77,7 @@ export async function poke(hooks: Hooks, locale: Locale = 'en') {
   if (state.presence !== 'online' || state.busy || state.lines.some(line => line.nudge && line.from === 'atlas')) return;
   push('atlas', translate(locale, 'atlascosan26 just sent you a nudge.'), true);
   hooks.onNudge();
-  await say([translate(locale, 'I’m around if you want to chat.')], hooks, visit);
+  await say([translate(locale, 'i’m around if you want to chat.')], hooks, visit);
 }
 
 export async function receiveNudge(hooks: Hooks, locale: Locale = 'en') {
@@ -86,7 +86,7 @@ export async function receiveNudge(hooks: Hooks, locale: Locale = 'en') {
   if (state.presence !== 'online' || state.busy) return;
   set({ busy: true });
   await pause(500);
-  await say([translate(locale, 'I’m here.')], hooks, session);
+  await say([translate(locale, 'i’m here.')], hooks, session);
   if (session === visit) set({ busy: false });
 }
 
@@ -145,9 +145,9 @@ export async function send(text: string, hooks: Hooks, locale: Locale = 'en') {
 
 /** MSN turned typed emoticons into little pictures; these are their emoji equivalents. */
 export const EMOTICONS: Record<string, string> = {
-  ':)': '🙂', ':-)': '🙂', ':D': '😃', ':-D': '😃', '=D': '😃', ';)': '😉', ';-)': '😉',
-  ':P': '😛', ':p': '😛', ':-P': '😛', ':(': '🙁', ':-(': '🙁', ':O': '😮', ':o': '😮',
-  'xD': '😆', 'XD': '😆', '<3': '❤️', '8)': '😎', '(h)': '😎', ':S': '😖', ':s': '😖',
+  ':)': '🙂', ':-)': '🙂', ':d': '😃', ':-d': '😃', '=d': '😃', ';)': '😉', ';-)': '😉',
+  ':p': '😛', ':-p': '😛', ':(': '🙁', ':-(': '🙁', ':o': '😮',
+  'xd': '😆', '<3': '❤️', '8)': '😎', '(h)': '😎', ':s': '😖',
   ':@': '😠', '(y)': '👍', ":'(": '😢', ':|': '😐', '^_^': '😊', '(l)': '❤️', '(n)': '👎',
 };
 
@@ -160,7 +160,8 @@ export type Segment = { text: string; emoticon?: string };
 export function segments(text: string): Segment[] {
   const out: Segment[] = [];
   for (const part of text.split(/(\s+)/)) {
-    const emoji = EMOTICONS[part];
+    const key = part.toLowerCase();
+    const emoji = Object.hasOwn(EMOTICONS, key) ? EMOTICONS[key] : undefined;
     if (emoji) out.push({ text: part, emoticon: emoji });
     else if (out.length && !out[out.length - 1].emoticon) out[out.length - 1].text += part;
     else out.push({ text: part });
