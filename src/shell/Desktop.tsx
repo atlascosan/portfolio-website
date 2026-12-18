@@ -466,7 +466,7 @@ export default function Desktop({ live, settings, updateSettings, resetSettings,
         )}
         {notice === 'chat' && (
           <Balloon title={t("atlascosan26 has just signed in.")} onDismiss={dismissNotice}>
-            <p>{t("A message from 2006 is waiting.")}</p>
+            <p>{t("A message from the past is waiting.")}</p>
             <button className="xp-button is-default" onClick={() => { setNotice(null); open('chat'); }}>{t("Open conversation")}</button>
           </Balloon>
         )}

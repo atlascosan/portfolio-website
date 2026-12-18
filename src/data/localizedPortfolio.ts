@@ -19,7 +19,7 @@ function localize(locale: Locale) {
       intro: t(profile.intro),
       location: t(profile.location),
       availability: t(profile.availability),
-      cv: locale === 'tr' ? '/assets/atlas-deha-cosan-cv-tr.pdf' : profile.cv,
+      cv: locale === 'tr' ? '/assets/atlas-deha-cosan-cv-tr.pdf?v=2' : profile.cv,
     },
     projects: projects.map(project => ({
       ...project,

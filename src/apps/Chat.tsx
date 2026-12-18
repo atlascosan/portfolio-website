@@ -104,7 +104,7 @@ export default function Chat() {
   const stamp = lastReceived
     ? t('Last message received at {time} on {date}.', {
         time: new Date(lastReceived.at).toLocaleTimeString(stampLocale, { hour: 'numeric', minute: '2-digit' }),
-        date: new Date(2006, new Date(lastReceived.at).getMonth(), new Date(lastReceived.at).getDate()).toLocaleDateString(stampLocale),
+        date: new Date(lastReceived.at).toLocaleDateString(stampLocale),
       })
     : t('atlascosan26 is online.');
 
@@ -114,11 +114,11 @@ export default function Chat() {
         <span>{t("To:")}</span>
         <strong>atlascosan26</strong>
         <span className={`chat-presence is-${state.presence}`}><i aria-hidden="true" />{presence}</span>
-        <em>{t("~*~ chess n beats ~*~")}</em>
+        <em>{t("Stuck in the past")}</em>
       </div>
       <p className="chat-disclosure">
         <span className="balloon-info" aria-hidden="true">i</span>
-        <span>{t("atlascosan26 is an AI character: Atlas at 15, stuck in 2006. Your messages go to an AI service to write his replies, so keep personal details out.")}{' '}
+        <span>{t("atlascosan26 is an AI character inspired by a younger Atlas. An AI service uses your messages to generate replies. Keep personal details out.")}{' '}
           <button className="link-button" onClick={() => open('msn')}>{t("Message the real Atlas")}</button>
         </span>
       </p>

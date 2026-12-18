@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createChatHandler, dateIn2006, systemPrompt, toMsnMessages, validateTurns, type ChatRequest } from '../api/chat';
+import { createChatHandler, systemPrompt, toMsnMessages, validateTurns, type ChatRequest } from '../api/chat';
 import { chatStore, resetChat, segments, send, transcript, type Line } from '../src/lib/msn';
 
 function harness(body: unknown, overrides: Partial<ChatRequest> = {}) {
@@ -24,21 +24,25 @@ const hello = { messages: [{ role: 'assistant', content: 'heyyy :D' }, { role: '
 const reply = (content: string) => vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 }));
 
 describe('MSN style', () => {
-  it('lowercases text but keeps emoticons as typed', () => {
-    expect(toMsnMessages('OMG HI :D just got NFS Most Wanted xD')).toEqual(['omg hi :D just got nfs most wanted xD']);
+  it('removes emoji and emoticons while preserving technical terms', () => {
+    expect(toMsnMessages('TEB AI DBA Agent uses an LLM. :D 🧑‍💻 xD 🇹🇷')).toEqual(['TEB AI DBA Agent uses an LLM.']);
   });
 
   it('removes labels, markdown, links and extra lines', () => {
     expect(toMsnMessages('atlascosan26: **hey** check www.example.com\nline two\nline three\nline four')).toEqual(['hey check', 'line two', 'line three']);
   });
 
-  it('never lets the character admit to being an AI', () => {
-    expect(toMsnMessages('As an AI language model, I cannot do that.')).toEqual(['lol what? im just a guy on msn xD']);
+  it('allows AI discussion and redirects if the output only contains emoji', () => {
+    expect(toMsnMessages('I’m an AI character.')).toEqual(['I’m an AI character.']);
+    expect(toMsnMessages('😃 :P')).toEqual(['We can talk about Atlas’s projects, AI, or Back-end engineering.']);
   });
 
-  it('dates the conversation in 2006 with that year\'s weekday', () => {
-    expect(dateIn2006(Date.UTC(2026, 10, 14))).toBe('tuesday november 14, 2006');
-    expect(systemPrompt(Date.UTC(2026, 10, 14))).toContain('november 14, 2006');
+  it('gives the character context for all four portfolio projects', () => {
+    const prompt = systemPrompt();
+    expect(prompt).toContain('stuck in the past');
+    for (const name of ['Orbeatz', 'EV Routing', 'YouTube Algorithm Performance Analysis', 'TEB AI DBA Agent']) {
+      expect(prompt).toContain(name);
+    }
   });
 });
 
@@ -59,11 +63,11 @@ describe('conversation validation', () => {
 
 describe('chat endpoint', () => {
   it('sends the server-side persona and returns MSN-style replies', async () => {
-    const fetcher = reply('HAHA nm just practising chess :P\nu?');
+    const fetcher = reply('Atlas built Orbeatz to streamline music releases. :P');
     const { request, response, result } = harness(hello);
     await createChatHandler({ env, fetch: fetcher as unknown as typeof fetch, now: () => Date.UTC(2026, 10, 14) })(request, response);
     expect(result.status).toBe(200);
-    expect(result.body).toEqual({ ok: true, replies: ['haha nm just practising chess :P', 'u?'] });
+    expect(result.body).toEqual({ ok: true, replies: ['Atlas built Orbeatz to streamline music releases.'] });
     const sent = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(sent.messages[0].role).toBe('system');
     expect(sent.messages[0].content).toContain('atlascosan26');
@@ -185,7 +189,7 @@ describe('chat endpoint', () => {
       }));
     const h = geminiRequest('TR');
     await createChatHandler({ env: { ...geminiEnv, CHAT_API_URL: 'https://example.com', CHAT_MODEL: 'other-model' }, fetch: fetcher })(h.request, h.response);
-    expect(h.result).toMatchObject({ status: 200, body: { replies: ['hey there :D'] } });
+    expect(h.result).toMatchObject({ status: 200, body: { replies: ['Hey THERE'] } });
     const [target, init] = fetcher.mock.calls[0];
     expect(target).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
     expect(init).toMatchObject({ redirect: 'error', headers: { 'x-goog-api-key': 'gemini-test' } });
@@ -219,14 +223,14 @@ describe('chat endpoint', () => {
   it('uses the Turkish profile for direct Gemini replies', async () => {
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json({
-        candidates: [{ content: { parts: [{ text: 'IŞIKLAR AÇIK, SATRANÇ OYNUYORUM :D' }] } }],
+        candidates: [{ content: { parts: [{ text: 'TEB projesinde AI ve LLM kullandı. :D' }] } }],
       }));
     const h = geminiRequest('TR');
-    h.request.body = { locale: 'tr', messages: [{ role: 'user', content: 'what are you playing?' }] };
+    h.request.body = { locale: 'tr', messages: [{ role: 'user', content: 'Tell me about the TEB project.' }] };
     await createChatHandler({ env: geminiEnv, fetch: fetcher })(h.request, h.response);
     const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
     expect(body.systemInstruction.parts[0].text).toContain('Her yanıtı doğal Türkçeyle yaz.');
-    expect(h.result.body).toEqual({ ok: true, replies: ['ışıklar açık, satranç oynuyorum :D'] });
+    expect(h.result.body).toEqual({ ok: true, replies: ['TEB projesinde AI ve LLM kullandı.'] });
   });
 
   it('rejects unsupported profiles before reserving quota', async () => {

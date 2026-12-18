@@ -1,6 +1,6 @@
 # Atlas xp — a Windows XP desktop as a portfolio
 
-The personal portfolio of Atlas Deha Coşan, built with React 19, TypeScript and Vite. It is a small working operating system in the browser: a window manager, a taskbar and Start menu, Explorer folders, Outlook Express, MSN Messenger (a real contact form, plus a chat with Atlas as a 15-year-old in 2006), a Command Prompt, Solitaire, Chess against three ages of Atlas, Doom (the real engine, with Freedoom's free levels), Minesweeper and a PDF reader for the CV, all seen through a CRT monitor.
+The personal portfolio of Atlas Deha Coşan, built with React 19, TypeScript and Vite. It is a small working operating system in the browser: a window manager, a taskbar and Start menu, Explorer folders, Outlook Express, MSN Messenger (a real contact form, plus a chat about Atlas’s projects and AI), a Command Prompt, Solitaire, Chess against three ages of Atlas, Doom (the real engine, with Freedoom's free levels), Minesweeper and a PDF reader for the CV, all seen through a CRT monitor.
 
 ![The desktop with My Projects open](docs/previews/desktop-projects.jpg)
 
@@ -13,7 +13,7 @@ The personal portfolio of Atlas Deha Coşan, built with React 19, TypeScript and
 - **Windows that respond to their own size.** Content uses CSS container queries, so a narrow window reflows whatever the screen size.
 - **Solitaire** (`src/lib/solitaire.ts`, `src/apps/Solitaire.tsx`): Klondike, draw one or three, Windows scoring, undo, drag-and-drop or click-to-move, auto-finish, and original card art drawn in CSS and SVG.
 - **Chess** (`src/apps/Chess.tsx`): Stockfish 19 running as WebAssembly in a Web Worker. Play Atlas at 12 (about 1000 Elo), 15 (about 1500) or 22 (about 2000). The two stronger versions use Stockfish's own Elo limiter; it starts near 1320, so the 12-year-old instead searches shallowly and often picks a worse candidate on purpose. Pieces slide between squares because each one keeps its identity across captures, castling, en passant and promotion (`src/lib/chessPieces.ts`).
-- **atlascosan26 on MSN** (`api/chat.ts`, `src/apps/Chat.tsx`): a conversation window pops up a few seconds after the desktop appears. A small language model plays Atlas at 15, in 2006, convinced you are in 2006 too. The persona and its rules live on the server, replies are normalised to lowercase MSN style with emoticons, explicit messages end the chat without reaching the model, and each visitor is rate-limited. The window says plainly that he is an AI character.
+- **atlascosan26 on MSN** (`api/chat.ts`, `src/apps/Chat.tsx`): a conversation window pops up a few seconds after the desktop appears. An AI character inspired by a younger Atlas talks about the projects, AI, and Back-end engineering. The server supplies project facts and removes emoji from replies. Explicit messages end the chat without reaching the model, and each visitor is rate-limited. The window says plainly that he is an AI character.
 - **Doom** (`doom/`, `src/apps/Doom.tsx`): the Doom engine (doomgeneric) compiled to WebAssembly with a custom browser platform layer and Web Audio sound effects, running the free Freedoom game data. It pauses when its window loses focus, so keys never leak to the rest of the desktop, and has touch controls on phones. See [doom/README.md](doom/README.md) to rebuild it.
 - **CRT monitor** (`src/styles/crt.css`): scan lines, phosphor stripes, curved glass and a slow rolling band over everything, switchable in Display Properties.
 - **A hardened contact endpoint.** `api/contact.ts` validates input, checks origin, rate-limits (optionally through Upstash Redis), is idempotent per message and is covered by tests.
@@ -49,7 +49,7 @@ The `lint` command runs strict TypeScript checks. Tests cover window state and g
 
 Dates and training statuses are intentionally edited through files. The Commencis Spring Boot camp is marked completed (it ended on 7 November 2026).
 
-The current CV is `public/assets/atlas-deha-cosan-cv.pdf`. Replace that file when updating the CV, and update the visible CV date in `src/apps/CV.tsx`. The built-in viewer uses locally bundled PDF.js to display the actual PDF with selectable text, zoom, and fit-to-width controls; it also keeps the original PDF available for download. The renderer loads when the CV window opens.
+The CV PDFs are in `public/assets/`, with the Turkish version using the `-tr.pdf` suffix. Update both files when updating the CV. The built-in viewer uses locally bundled PDF.js to display the actual PDF with selectable text, zoom, and fit-to-width controls; it also keeps the original PDF available for download. The renderer loads when the CV window opens.
 
 ## Add screenshots
 

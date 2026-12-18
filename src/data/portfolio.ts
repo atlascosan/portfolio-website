@@ -4,7 +4,7 @@ export const profile = {
   email: 'cosanatlas@gmail.com',
   linkedin: 'https://www.linkedin.com/in/atlas-cosan-172010260/',
   github: 'https://github.com/atlascosan',
-  cv: '/assets/atlas-deha-cosan-cv.pdf',
+  cv: '/assets/atlas-deha-cosan-cv.pdf?v=2',
   availability: 'Seeking full-time AI and backend roles or long-term internships.',
   intro: 'I’m a Computer Science & Engineering student at Sabancı University, building backend systems and practical AI tools. I enjoy turning complicated workflows into software that people can actually use.',
 };
@@ -96,5 +96,5 @@ export const skills = [
   { group: 'Web & Backend', items: ['Node.js', 'React', 'REST APIs', 'MongoDB'] },
   { group: 'AI & Machine Learning', items: ['LangChain', 'Hugging Face', 'RAG', 'OpenAI API'] },
   { group: 'Tools', items: ['Git', 'Docker'] },
-  { group: 'Languages', items: ['Turkish · Native', 'English · C1'] },
+  { group: 'Languages', items: ['Turkish · Native', 'English · IELTS Academic 8.0/9.0'] },
 ];

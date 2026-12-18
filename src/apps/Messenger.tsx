@@ -91,7 +91,7 @@ export default function Messenger() {
         <button onClick={() => setShowForm(current => !current)} aria-expanded={showForm} aria-label={showForm ? t("Hide the message form") : t("Show the message form")}><i aria-hidden="true" /></button>
       </div>
       <button className="msn-contact is-online" onClick={() => open('chat')}>
-        <i className="msn-dot" aria-hidden="true" /><span>atlascosan26 <small>{t("~*~ chess n beats ~*~ (AI, from 2006)")}</small></span><span aria-hidden="true">›</span>
+        <i className="msn-dot" aria-hidden="true" /><span>atlascosan26 <small>{t("Stuck in the past")}</small></span><span aria-hidden="true">›</span>
       </button>
       <button className="msn-contact" onClick={() => setShowForm(true)}>
         <Icon name="msn" size={22} /><span>{profile.name} <small>{t("(Leave a message)")}</small></span><span aria-hidden="true">›</span>

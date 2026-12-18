@@ -125,7 +125,7 @@ export default function CV() {
   }, []);
 
   return <div className="cv-view">
-    <div className="cv-toolbar"><Icon name="document" size={32}/><div><strong>{t("Atlas Deha Coşan — CV")}</strong><span>{t("September 2026 · PDF document")}</span></div><a className="xp-button is-default" href={cv} download>{t("Download CV")}</a></div>
+    <div className="cv-toolbar"><Icon name="document" size={32}/><div><strong>{t("Atlas Deha Coşan — CV")}</strong><span>{t("PDF document")}</span></div><a className="xp-button is-default" href={cv} download>{t("Download CV")}</a></div>
     <div className="cv-reader-toolbar" aria-label={t("PDF view controls")}>
       <button className="xp-button" aria-label={t("Zoom out")} disabled={zoom <= .75 || !document} onClick={() => setZoom(z => Math.max(.75, z - .25))}>−</button>
       <span aria-live="polite">{Math.round(zoom * 100)}%</span>

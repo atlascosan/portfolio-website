@@ -16,15 +16,6 @@ export type Presence = 'online' | 'offline' | 'signed-out';
 
 type State = { lines: Line[]; typing: boolean; presence: Presence; opened: boolean; busy: boolean; retryAt: number };
 
-const OPENINGS = [
-  ['heyyy :D', 'who is this? did u get my addy from my myspace lol'],
-  ['omg hiii', 'sorry was playing cs xD whos this?'],
-  ['hey :)', 'do i know u from school or from chess club? :P'],
-  ['yooo', 'ur the one who added me right? :D'],
-];
-
-const NUDGE_REPLIES = ['omg stop nudging me xD', 'ok ok im here lol', 'NUDGE WAR :@', 'my whole screen shook lol'];
-const IDLE_LINES = ['u there? :P', 'hellooo?? lol'];
 const initialState: State = { lines: [], typing: false, presence: 'online', opened: false, busy: false, retryAt: 0 };
 let state = initialState;
 let nextId = 1;
@@ -44,7 +35,6 @@ export const chatStore = {
   get: () => state,
 };
 
-const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 const pause = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 
 function push(from: Speaker, text: string, nudge = false) {
@@ -79,7 +69,7 @@ export async function greet(hooks: Hooks, locale: Locale = 'en') {
   const session = visit;
   set({ opened: true });
   await pause(700);
-  await say(pick(OPENINGS).map(line => translate(locale, line)), hooks, session);
+  await say([translate(locale, 'Hi! Ask me about Atlas’s projects, AI, or Back-end engineering.')], hooks, session);
 }
 
 /** A nudge back after a quiet spell, once per visit. */
@@ -87,7 +77,7 @@ export async function poke(hooks: Hooks, locale: Locale = 'en') {
   if (state.presence !== 'online' || state.busy || state.lines.some(line => line.nudge && line.from === 'atlas')) return;
   push('atlas', translate(locale, 'atlascosan26 just sent you a nudge.'), true);
   hooks.onNudge();
-  await say([translate(locale, pick(IDLE_LINES))], hooks, visit);
+  await say([translate(locale, 'I’m here if you have a question about a project.')], hooks, visit);
 }
 
 export async function receiveNudge(hooks: Hooks, locale: Locale = 'en') {
@@ -96,7 +86,7 @@ export async function receiveNudge(hooks: Hooks, locale: Locale = 'en') {
   if (state.presence !== 'online' || state.busy) return;
   set({ busy: true });
   await pause(500);
-  await say([translate(locale, pick(NUDGE_REPLIES))], hooks, session);
+  await say([translate(locale, 'I’m here.')], hooks, session);
   if (session === visit) set({ busy: false });
 }
 
